@@ -1,0 +1,483 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Agentes que trabajan solos · Sesión 18</title>
+<style>
+:root{
+  --ink:#16161D; --paper:#F6F5F1; --white:#FFFFFC; --line:#DEDBD3;
+  --muted:#55555F; --coral:#C23A18; --coral2:#FF5C39; --green:#1F7A4D;
+  --serif:Cambria,"Cambria Math",Georgia,"Times New Roman",serif;
+  --sans:Calibri,Carlito,"Segoe UI",Arial,sans-serif;
+  --mono:Consolas,"Courier New",monospace;
+}
+*{box-sizing:border-box;margin:0;padding:0}
+html,body{height:100%;background:#0E0E12;overflow:hidden}
+body{font-family:var(--sans);color:var(--ink)}
+#stage{position:absolute;left:0;top:0;width:1600px;height:900px;transform-origin:0 0}
+.slide{position:absolute;inset:0;width:1600px;height:900px;background:var(--paper);padding:72px 96px 88px;display:none;flex-direction:column}
+.slide.on{display:flex}
+.slide.dark{background:var(--ink);color:var(--paper)}
+.slide.coral{background:var(--coral);color:#fff}
+
+/* type */
+h1{font:700 88px/1.04 var(--serif);letter-spacing:-.5px}
+h2{font:700 56px/1.08 var(--serif);margin-bottom:28px;letter-spacing:-.3px}
+h3{font:700 30px/1.2 var(--serif);margin-bottom:8px}
+p,li,td,th{font-size:25px;line-height:1.42}
+.lead{font-size:32px;line-height:1.38;max-width:1180px}
+.muted{color:var(--muted)}
+.dark .muted{color:#A9A9B4}
+.eyebrow{font:700 19px/1 var(--sans);letter-spacing:2.5px;text-transform:uppercase;color:var(--coral);margin-bottom:22px}
+.dark .eyebrow,.coral .eyebrow{color:var(--coral2)}
+.coral .eyebrow{color:#FFD9CE}
+b.c,.c{color:var(--coral)}
+.dark .c{color:var(--coral2)}
+.sp{flex:1}
+
+/* layout */
+.cols{display:grid;grid-template-columns:1.15fr 1fr;gap:64px;flex:1;min-height:0}
+.cols.even{grid-template-columns:1fr 1fr}
+.stack>*+*{margin-top:22px}
+
+/* blocks */
+.obj{border-top:2px solid var(--ink);padding-top:14px}
+.obj b{display:block;font:700 18px/1 var(--sans);letter-spacing:2px;text-transform:uppercase;margin-bottom:8px}
+.ex{background:var(--white);border-left:5px solid var(--coral);padding:20px 26px}
+.ex .lbl{font:700 17px/1 var(--sans);letter-spacing:2px;text-transform:uppercase;color:var(--coral);margin-bottom:10px}
+.ex p{font-size:24px}
+.say{font-family:var(--serif);font-style:italic}
+.do{background:var(--ink);color:var(--paper);padding:30px 34px;border-radius:4px;display:flex;flex-direction:column}
+.do .lbl{font:700 18px/1 var(--sans);letter-spacing:2.5px;text-transform:uppercase;color:var(--coral2);margin-bottom:18px;display:flex;justify-content:space-between}
+.do .lbl span{color:#A9A9B4;letter-spacing:1px}
+.do ol{padding-left:30px}
+.do li{font-size:24px;margin-bottom:12px}
+.do li b{color:#fff}
+.do .note{font-size:20px;color:#B9B9C4;border-top:1px solid #34343E;padding-top:12px;margin-top:auto}
+kbd{font:600 21px var(--sans);background:#2A2A33;border:1px solid #444;border-radius:3px;padding:0 7px;white-space:nowrap}
+.paper kbd,.slide:not(.dark) .stack kbd{background:#ECEAE4;border-color:#CFCBC1}
+
+table{width:100%;border-collapse:collapse}
+th{font:700 18px/1.2 var(--sans);letter-spacing:1.5px;text-transform:uppercase;text-align:left;padding:0 18px 12px 0;border-bottom:2px solid var(--ink)}
+td{padding:13px 18px 13px 0;border-bottom:1px solid var(--line);vertical-align:top;font-size:23px}
+td:first-child{font-weight:700;white-space:nowrap}
+.dark th{border-color:var(--paper)}
+.dark td{border-color:#34343E}
+td.n,th.n{text-align:right;white-space:nowrap}
+
+pre.code{font:18px/1.5 var(--mono);background:var(--white);border:1px solid var(--line);padding:20px 24px;white-space:pre-wrap;overflow:auto;flex:1;min-height:0}
+.copy{font:700 18px var(--sans);letter-spacing:1px;text-transform:uppercase;background:var(--coral);color:#fff;border:0;padding:12px 20px;border-radius:3px;cursor:pointer;align-self:flex-start}
+.copy.ok{background:var(--green)}
+.row{display:flex;gap:16px;align-items:center}
+
+.flow{display:flex;align-items:stretch;gap:0;margin:8px 0 28px}
+.flow .n{flex:1;border:2px solid var(--ink);padding:16px 16px;background:var(--white)}
+.flow .n b{font:700 24px/1.15 var(--serif);display:block;margin-bottom:6px}
+.flow .n p{font-size:19px;line-height:1.3;color:var(--muted)}
+.flow .n.k{background:var(--ink);color:var(--paper)}
+.flow .n.k p{color:#B9B9C4}
+.flow .a{width:34px;display:flex;align-items:center;justify-content:center;font:700 28px var(--serif);color:var(--coral)}
+
+.big{font:700 120px/1 var(--serif);color:var(--coral)}
+.num{font:700 64px/1 var(--serif);color:var(--coral);margin-bottom:10px}
+.grid3{display:grid;grid-template-columns:repeat(3,1fr);gap:40px}
+.grid3 > div{border-top:2px solid currentColor;padding-top:16px}
+.grid5{display:grid;grid-template-columns:repeat(5,1fr);gap:28px}
+.grid5 > div{border-top:2px solid var(--ink);padding-top:14px}
+.grid5 p{font-size:21px}
+
+.md{font:21px/1.5 var(--mono);background:var(--white);border:1px solid var(--line);padding:22px 26px;white-space:pre-wrap}
+.md .h{color:var(--coral);font-weight:700}
+
+.qr{background:#fff;padding:22px;width:330px}
+.qr svg{display:block;width:100%;height:auto}
+
+.verdict{font:700 18px/1 var(--sans);letter-spacing:1.5px;padding:5px 10px;border-radius:2px;display:inline-block;margin-bottom:8px}
+.v-no{background:#F8DCD3;color:var(--coral)}
+.v-ok{background:#D6EBDD;color:var(--green)}
+s{text-decoration-color:var(--coral);text-decoration-thickness:2px}
+
+.foot{position:absolute;left:96px;right:96px;bottom:30px;display:flex;justify-content:space-between;font:16px var(--sans);letter-spacing:1px;color:#8A8A93}
+.dark .foot{color:#6E6E78}
+.coral .foot{color:#FFD9CE}
+
+#nav{position:fixed;right:12px;top:10px;opacity:.35;display:flex;gap:6px;z-index:9}
+#nav button{background:rgba(255,255,255,.12);color:#fff;border:0;width:40px;height:34px;font-size:18px;border-radius:3px;cursor:pointer}
+#nav:hover{opacity:1}#nav button:hover{background:rgba(255,255,255,.25)}
+@media print{#nav{display:none}}
+</style>
+</head>
+<body>
+<div id="stage">
+<!-- 1 PORTADA -->
+<section class="slide dark">
+  <div class="cols" style="grid-template-columns:1fr 560px;gap:72px;align-items:center">
+    <div>
+      <p class="eyebrow">Sesión 18 · Viernes 4 de diciembre</p>
+      <h1 style="font-size:74px">Agentes que trabajan solos, dentro de la norma</h1>
+      <p class="lead" style="margin-top:26px">Marketing digital farmacéutico y marco normativo: hoy sales con dos agentes trabajando 24/7 para tu droguería, sin que tengas que pedirles nada.</p>
+      <div style="margin-top:44px;border-top:2px solid #34343E;padding-top:24px">
+        <p style="font:700 34px/1.2 var(--serif)">Andrés Felipe Restrepo Henao</p>
+        <p style="font-size:24px;margin-top:8px">Director de Mercadeo Digital · Marca · Ecommerce · Performance · IA</p>
+      </div>
+    </div>
+    <div class="row" style="gap:36px;align-items:flex-start">
+      <div>
+        <div class="qr" style="width:260px;padding:16px"><svg  version="1.1" viewBox="0 0 39 39" xmlns="http://www.w3.org/2000/svg"><path d="M1,1H2V2H1zM2,1H3V2H2zM3,1H4V2H3zM4,1H5V2H4zM5,1H6V2H5zM6,1H7V2H6zM7,1H8V2H7zM9,1H10V2H9zM10,1H11V2H10zM13,1H14V2H13zM19,1H20V2H19zM21,1H22V2H21zM22,1H23V2H22zM24,1H25V2H24zM29,1H30V2H29zM31,1H32V2H31zM32,1H33V2H32zM33,1H34V2H33zM34,1H35V2H34zM35,1H36V2H35zM36,1H37V2H36zM37,1H38V2H37zM1,2H2V3H1zM7,2H8V3H7zM9,2H10V3H9zM12,2H13V3H12zM13,2H14V3H13zM16,2H17V3H16zM17,2H18V3H17zM18,2H19V3H18zM19,2H20V3H19zM20,2H21V3H20zM21,2H22V3H21zM22,2H23V3H22zM24,2H25V3H24zM27,2H28V3H27zM31,2H32V3H31zM37,2H38V3H37zM1,3H2V4H1zM3,3H4V4H3zM4,3H5V4H4zM5,3H6V4H5zM7,3H8V4H7zM11,3H12V4H11zM13,3H14V4H13zM14,3H15V4H14zM19,3H20V4H19zM21,3H22V4H21zM23,3H24V4H23zM25,3H26V4H25zM26,3H27V4H26zM27,3H28V4H27zM31,3H32V4H31zM33,3H34V4H33zM34,3H35V4H34zM35,3H36V4H35zM37,3H38V4H37zM1,4H2V5H1zM3,4H4V5H3zM4,4H5V5H4zM5,4H6V5H5zM7,4H8V5H7zM9,4H10V5H9zM11,4H12V5H11zM13,4H14V5H13zM15,4H16V5H15zM16,4H17V5H16zM18,4H19V5H18zM20,4H21V5H20zM25,4H26V5H25zM26,4H27V5H26zM27,4H28V5H27zM28,4H29V5H28zM31,4H32V5H31zM33,4H34V5H33zM34,4H35V5H34zM35,4H36V5H35zM37,4H38V5H37zM1,5H2V6H1zM3,5H4V6H3zM4,5H5V6H4zM5,5H6V6H5zM7,5H8V6H7zM12,5H13V6H12zM13,5H14V6H13zM14,5H15V6H14zM17,5H18V6H17zM18,5H19V6H18zM19,5H20V6H19zM20,5H21V6H20zM22,5H23V6H22zM25,5H26V6H25zM27,5H28V6H27zM28,5H29V6H28zM29,5H30V6H29zM31,5H32V6H31zM33,5H34V6H33zM34,5H35V6H34zM35,5H36V6H35zM37,5H38V6H37zM1,6H2V7H1zM7,6H8V7H7zM13,6H14V7H13zM14,6H15V7H14zM15,6H16V7H15zM16,6H17V7H16zM20,6H21V7H20zM21,6H22V7H21zM25,6H26V7H25zM26,6H27V7H26zM27,6H28V7H27zM31,6H32V7H31zM37,6H38V7H37zM1,7H2V8H1zM2,7H3V8H2zM3,7H4V8H3zM4,7H5V8H4zM5,7H6V8H5zM6,7H7V8H6zM7,7H8V8H7zM9,7H10V8H9zM11,7H12V8H11zM13,7H14V8H13zM15,7H16V8H15zM17,7H18V8H17zM19,7H20V8H19zM21,7H22V8H21zM23,7H24V8H23zM25,7H26V8H25zM27,7H28V8H27zM29,7H30V8H29zM31,7H32V8H31zM32,7H33V8H32zM33,7H34V8H33zM34,7H35V8H34zM35,7H36V8H35zM36,7H37V8H36zM37,7H38V8H37zM9,8H10V9H9zM10,8H11V9H10zM17,8H18V9H17zM18,8H19V9H18zM19,8H20V9H19zM23,8H24V9H23zM24,8H25V9H24zM25,8H26V9H25zM28,8H29V9H28zM1,9H2V10H1zM3,9H4V10H3zM4,9H5V10H4zM6,9H7V10H6zM7,9H8V10H7zM8,9H9V10H8zM10,9H11V10H10zM14,9H15V10H14zM15,9H16V10H15zM16,9H17V10H16zM17,9H18V10H17zM21,9H22V10H21zM22,9H23V10H22zM25,9H26V10H25zM27,9H28V10H27zM31,9H32V10H31zM34,9H35V10H34zM36,9H37V10H36zM37,9H38V10H37zM1,10H2V11H1zM3,10H4V11H3zM4,10H5V11H4zM5,10H6V11H5zM6,10H7V11H6zM8,10H9V11H8zM10,10H11V11H10zM12,10H13V11H12zM16,10H17V11H16zM17,10H18V11H17zM24,10H25V11H24zM26,10H27V11H26zM27,10H28V11H27zM29,10H30V11H29zM32,10H33V11H32zM36,10H37V11H36zM1,11H2V12H1zM3,11H4V12H3zM6,11H7V12H6zM7,11H8V12H7zM8,11H9V12H8zM10,11H11V12H10zM14,11H15V12H14zM16,11H17V12H16zM22,11H23V12H22zM23,11H24V12H23zM24,11H25V12H24zM26,11H27V12H26zM30,11H31V12H30zM32,11H33V12H32zM33,11H34V12H33zM34,11H35V12H34zM35,11H36V12H35zM4,12H5V13H4zM6,12H7V13H6zM9,12H10V13H9zM10,12H11V13H10zM13,12H14V13H13zM14,12H15V13H14zM16,12H17V13H16zM20,12H21V13H20zM23,12H24V13H23zM26,12H27V13H26zM28,12H29V13H28zM30,12H31V13H30zM31,12H32V13H31zM32,12H33V13H32zM33,12H34V13H33zM35,12H36V13H35zM1,13H2V14H1zM6,13H7V14H6zM7,13H8V14H7zM8,13H9V14H8zM10,13H11V14H10zM11,13H12V14H11zM12,13H13V14H12zM15,13H16V14H15zM17,13H18V14H17zM18,13H19V14H18zM19,13H20V14H19zM23,13H24V14H23zM24,13H25V14H24zM26,13H27V14H26zM27,13H28V14H27zM29,13H30V14H29zM30,13H31V14H30zM31,13H32V14H31zM32,13H33V14H32zM33,13H34V14H33zM34,13H35V14H34zM35,13H36V14H35zM36,13H37V14H36zM37,13H38V14H37zM5,14H6V15H5zM6,14H7V15H6zM9,14H10V15H9zM10,14H11V15H10zM12,14H13V15H12zM14,14H15V15H14zM16,14H17V15H16zM17,14H18V15H17zM20,14H21V15H20zM22,14H23V15H22zM25,14H26V15H25zM27,14H28V15H27zM28,14H29V15H28zM29,14H30V15H29zM30,14H31V15H30zM31,14H32V15H31zM32,14H33V15H32zM33,14H34V15H33zM34,14H35V15H34zM36,14H37V15H36zM37,14H38V15H37zM4,15H5V16H4zM6,15H7V16H6zM7,15H8V16H7zM9,15H10V16H9zM11,15H12V16H11zM12,15H13V16H12zM14,15H15V16H14zM15,15H16V16H15zM18,15H19V16H18zM19,15H20V16H19zM20,15H21V16H20zM21,15H22V16H21zM33,15H34V16H33zM35,15H36V16H35zM36,15H37V16H36zM1,16H2V17H1zM2,16H3V17H2zM3,16H4V17H3zM4,16H5V17H4zM6,16H7V17H6zM8,16H9V17H8zM9,16H10V17H9zM10,16H11V17H10zM11,16H12V17H11zM13,16H14V17H13zM14,16H15V17H14zM15,16H16V17H15zM16,16H17V17H16zM17,16H18V17H17zM18,16H19V17H18zM19,16H20V17H19zM21,16H22V17H21zM22,16H23V17H22zM25,16H26V17H25zM27,16H28V17H27zM28,16H29V17H28zM29,16H30V17H29zM30,16H31V17H30zM31,16H32V17H31zM32,16H33V17H32zM33,16H34V17H33zM2,17H3V18H2zM3,17H4V18H3zM6,17H7V18H6zM7,17H8V18H7zM8,17H9V18H8zM9,17H10V18H9zM12,17H13V18H12zM14,17H15V18H14zM17,17H18V18H17zM18,17H19V18H18zM19,17H20V18H19zM21,17H22V18H21zM26,17H27V18H26zM27,17H28V18H27zM30,17H31V18H30zM34,17H35V18H34zM35,17H36V18H35zM37,17H38V18H37zM2,18H3V19H2zM4,18H5V19H4zM6,18H7V19H6zM9,18H10V19H9zM10,18H11V19H10zM11,18H12V19H11zM14,18H15V19H14zM15,18H16V19H15zM17,18H18V19H17zM18,18H19V19H18zM20,18H21V19H20zM21,18H22V19H21zM22,18H23V19H22zM23,18H24V19H23zM24,18H25V19H24zM25,18H26V19H25zM28,18H29V19H28zM31,18H32V19H31zM34,18H35V19H34zM36,18H37V19H36zM37,18H38V19H37zM4,19H5V20H4zM6,19H7V20H6zM7,19H8V20H7zM13,19H14V20H13zM16,19H17V20H16zM17,19H18V20H17zM20,19H21V20H20zM22,19H23V20H22zM25,19H26V20H25zM26,19H27V20H26zM27,19H28V20H27zM28,19H29V20H28zM29,19H30V20H29zM31,19H32V20H31zM32,19H33V20H32zM36,19H37V20H36zM37,19H38V20H37zM2,20H3V21H2zM4,20H5V21H4zM5,20H6V21H5zM9,20H10V21H9zM10,20H11V21H10zM11,20H12V21H11zM12,20H13V21H12zM18,20H19V21H18zM19,20H20V21H19zM20,20H21V21H20zM23,20H24V21H23zM25,20H26V21H25zM29,20H30V21H29zM32,20H33V21H32zM34,20H35V21H34zM36,20H37V21H36zM2,21H3V22H2zM5,21H6V22H5zM6,21H7V22H6zM7,21H8V22H7zM10,21H11V22H10zM11,21H12V22H11zM12,21H13V22H12zM13,21H14V22H13zM14,21H15V22H14zM17,21H18V22H17zM18,21H19V22H18zM19,21H20V22H19zM21,21H22V22H21zM22,21H23V22H22zM24,21H25V22H24zM30,21H31V22H30zM32,21H33V22H32zM33,21H34V22H33zM37,21H38V22H37zM2,22H3V23H2zM3,22H4V23H3zM5,22H6V23H5zM8,22H9V23H8zM10,22H11V23H10zM11,22H12V23H11zM12,22H13V23H12zM14,22H15V23H14zM17,22H18V23H17zM19,22H20V23H19zM20,22H21V23H20zM21,22H22V23H21zM24,22H25V23H24zM26,22H27V23H26zM29,22H30V23H29zM34,22H35V23H34zM1,23H2V24H1zM2,23H3V24H2zM4,23H5V24H4zM5,23H6V24H5zM7,23H8V24H7zM13,23H14V24H13zM17,23H18V24H17zM18,23H19V24H18zM22,23H23V24H22zM23,23H24V24H23zM24,23H25V24H24zM29,23H30V24H29zM31,23H32V24H31zM32,23H33V24H32zM2,24H3V25H2zM3,24H4V25H3zM4,24H5V25H4zM6,24H7V25H6zM10,24H11V25H10zM13,24H14V25H13zM14,24H15V25H14zM15,24H16V25H15zM16,24H17V25H16zM17,24H18V25H17zM19,24H20V25H19zM22,24H23V25H22zM23,24H24V25H23zM25,24H26V25H25zM26,24H27V25H26zM27,24H28V25H27zM28,24H29V25H28zM30,24H31V25H30zM31,24H32V25H31zM33,24H34V25H33zM34,24H35V25H34zM35,24H36V25H35zM36,24H37V25H36zM2,25H3V26H2zM4,25H5V26H4zM7,25H8V26H7zM8,25H9V26H8zM9,25H10V26H9zM14,25H15V26H14zM15,25H16V26H15zM19,25H20V26H19zM21,25H22V26H21zM22,25H23V26H22zM23,25H24V26H23zM25,25H26V26H25zM26,25H27V26H26zM28,25H29V26H28zM30,25H31V26H30zM31,25H32V26H31zM33,25H34V26H33zM35,25H36V26H35zM3,26H4V27H3zM9,26H10V27H9zM10,26H11V27H10zM13,26H14V27H13zM17,26H18V27H17zM19,26H20V27H19zM21,26H22V27H21zM22,26H23V27H22zM26,26H27V27H26zM28,26H29V27H28zM29,26H30V27H29zM30,26H31V27H30zM31,26H32V27H31zM33,26H34V27H33zM36,26H37V27H36zM37,26H38V27H37zM2,27H3V28H2zM6,27H7V28H6zM7,27H8V28H7zM9,27H10V28H9zM11,27H12V28H11zM13,27H14V28H13zM15,27H16V28H15zM16,27H17V28H16zM17,27H18V28H17zM19,27H20V28H19zM20,27H21V28H20zM21,27H22V28H21zM22,27H23V28H22zM25,27H26V28H25zM27,27H28V28H27zM30,27H31V28H30zM31,27H32V28H31zM32,27H33V28H32zM33,27H34V28H33zM34,27H35V28H34zM36,27H37V28H36zM1,28H2V29H1zM3,28H4V29H3zM4,28H5V29H4zM5,28H6V29H5zM6,28H7V29H6zM8,28H9V29H8zM14,28H15V29H14zM17,28H18V29H17zM22,28H23V29H22zM23,28H24V29H23zM24,28H25V29H24zM29,28H30V29H29zM32,28H33V29H32zM33,28H34V29H33zM36,28H37V29H36zM37,28H38V29H37zM3,29H4V30H3zM4,29H5V30H4zM6,29H7V30H6zM7,29H8V30H7zM8,29H9V30H8zM9,29H10V30H9zM11,29H12V30H11zM12,29H13V30H12zM16,29H17V30H16zM19,29H20V30H19zM22,29H23V30H22zM24,29H25V30H24zM25,29H26V30H25zM26,29H27V30H26zM29,29H30V30H29zM30,29H31V30H30zM31,29H32V30H31zM32,29H33V30H32zM33,29H34V30H33zM35,29H36V30H35zM9,30H10V31H9zM10,30H11V31H10zM15,30H16V31H15zM16,30H17V31H16zM18,30H19V31H18zM21,30H22V31H21zM23,30H24V31H23zM24,30H25V31H24zM25,30H26V31H25zM26,30H27V31H26zM29,30H30V31H29zM33,30H34V31H33zM35,30H36V31H35zM37,30H38V31H37zM1,31H2V32H1zM2,31H3V32H2zM3,31H4V32H3zM4,31H5V32H4zM5,31H6V32H5zM6,31H7V32H6zM7,31H8V32H7zM9,31H10V32H9zM11,31H12V32H11zM15,31H16V32H15zM16,31H17V32H16zM18,31H19V32H18zM21,31H22V32H21zM22,31H23V32H22zM26,31H27V32H26zM29,31H30V32H29zM31,31H32V32H31zM33,31H34V32H33zM35,31H36V32H35zM36,31H37V32H36zM37,31H38V32H37zM1,32H2V33H1zM7,32H8V33H7zM9,32H10V33H9zM12,32H13V33H12zM16,32H17V33H16zM23,32H24V33H23zM24,32H25V33H24zM27,32H28V33H27zM28,32H29V33H28zM29,32H30V33H29zM33,32H34V33H33zM36,32H37V33H36zM1,33H2V34H1zM3,33H4V34H3zM4,33H5V34H4zM5,33H6V34H5zM7,33H8V34H7zM10,33H11V34H10zM11,33H12V34H11zM12,33H13V34H12zM13,33H14V34H13zM15,33H16V34H15zM19,33H20V34H19zM20,33H21V34H20zM23,33H24V34H23zM24,33H25V34H24zM25,33H26V34H25zM29,33H30V34H29zM30,33H31V34H30zM31,33H32V34H31zM32,33H33V34H32zM33,33H34V34H33zM34,33H35V34H34zM36,33H37V34H36zM1,34H2V35H1zM3,34H4V35H3zM4,34H5V35H4zM5,34H6V35H5zM7,34H8V35H7zM9,34H10V35H9zM11,34H12V35H11zM13,34H14V35H13zM16,34H17V35H16zM19,34H20V35H19zM21,34H22V35H21zM23,34H24V35H23zM24,34H25V35H24zM25,34H26V35H25zM27,34H28V35H27zM29,34H30V35H29zM30,34H31V35H30zM31,34H32V35H31zM33,34H34V35H33zM35,34H36V35H35zM37,34H38V35H37zM1,35H2V36H1zM3,35H4V36H3zM4,35H5V36H4zM5,35H6V36H5zM7,35H8V36H7zM9,35H10V36H9zM10,35H11V36H10zM11,35H12V36H11zM12,35H13V36H12zM15,35H16V36H15zM17,35H18V36H17zM18,35H19V36H18zM20,35H21V36H20zM21,35H22V36H21zM22,35H23V36H22zM23,35H24V36H23zM24,35H25V36H24zM26,35H27V36H26zM28,35H29V36H28zM29,35H30V36H29zM30,35H31V36H30zM31,35H32V36H31zM33,35H34V36H33zM34,35H35V36H34zM35,35H36V36H35zM1,36H2V37H1zM7,36H8V37H7zM10,36H11V37H10zM11,36H12V37H11zM13,36H14V37H13zM17,36H18V37H17zM19,36H20V37H19zM21,36H22V37H21zM25,36H26V37H25zM26,36H27V37H26zM27,36H28V37H27zM32,36H33V37H32zM33,36H34V37H33zM34,36H35V37H34zM35,36H36V37H35zM1,37H2V38H1zM2,37H3V38H2zM3,37H4V38H3zM4,37H5V38H4zM5,37H6V38H5zM6,37H7V38H6zM7,37H8V38H7zM9,37H10V38H9zM14,37H15V38H14zM16,37H17V38H16zM17,37H18V38H17zM18,37H19V38H18zM20,37H21V38H20zM23,37H24V38H23zM25,37H26V38H25zM26,37H27V38H26zM27,37H28V38H27zM30,37H31V38H30zM31,37H32V38H31zM33,37H34V38H33zM34,37H35V38H34zM35,37H36V38H35zM36,37H37V38H36zM37,37H38V38H37z" id="qr-path" fill="#000000" fill-opacity="1" fill-rule="nonzero" stroke="none"/></svg></div>
+        <p style="font-size:21px;margin-top:12px"><b>Las diapositivas</b><br><span class="muted">Síguelas en tu celular.</span></p>
+      </div>
+      <div>
+        <div class="qr" style="width:260px;padding:16px"><svg  version="1.1" viewBox="0 0 27 27" xmlns="http://www.w3.org/2000/svg"><path d="M1,1H2V2H1zM2,1H3V2H2zM3,1H4V2H3zM4,1H5V2H4zM5,1H6V2H5zM6,1H7V2H6zM7,1H8V2H7zM9,1H10V2H9zM10,1H11V2H10zM11,1H12V2H11zM13,1H14V2H13zM14,1H15V2H14zM17,1H18V2H17zM19,1H20V2H19zM20,1H21V2H20zM21,1H22V2H21zM22,1H23V2H22zM23,1H24V2H23zM24,1H25V2H24zM25,1H26V2H25zM1,2H2V3H1zM7,2H8V3H7zM10,2H11V3H10zM11,2H12V3H11zM17,2H18V3H17zM19,2H20V3H19zM25,2H26V3H25zM1,3H2V4H1zM3,3H4V4H3zM4,3H5V4H4zM5,3H6V4H5zM7,3H8V4H7zM9,3H10V4H9zM11,3H12V4H11zM12,3H13V4H12zM14,3H15V4H14zM15,3H16V4H15zM17,3H18V4H17zM19,3H20V4H19zM21,3H22V4H21zM22,3H23V4H22zM23,3H24V4H23zM25,3H26V4H25zM1,4H2V5H1zM3,4H4V5H3zM4,4H5V5H4zM5,4H6V5H5zM7,4H8V5H7zM11,4H12V5H11zM13,4H14V5H13zM14,4H15V5H14zM17,4H18V5H17zM19,4H20V5H19zM21,4H22V5H21zM22,4H23V5H22zM23,4H24V5H23zM25,4H26V5H25zM1,5H2V6H1zM3,5H4V6H3zM4,5H5V6H4zM5,5H6V6H5zM7,5H8V6H7zM10,5H11V6H10zM11,5H12V6H11zM12,5H13V6H12zM13,5H14V6H13zM14,5H15V6H14zM17,5H18V6H17zM19,5H20V6H19zM21,5H22V6H21zM22,5H23V6H22zM23,5H24V6H23zM25,5H26V6H25zM1,6H2V7H1zM7,6H8V7H7zM9,6H10V7H9zM14,6H15V7H14zM17,6H18V7H17zM19,6H20V7H19zM25,6H26V7H25zM1,7H2V8H1zM2,7H3V8H2zM3,7H4V8H3zM4,7H5V8H4zM5,7H6V8H5zM6,7H7V8H6zM7,7H8V8H7zM9,7H10V8H9zM11,7H12V8H11zM13,7H14V8H13zM15,7H16V8H15zM17,7H18V8H17zM19,7H20V8H19zM20,7H21V8H20zM21,7H22V8H21zM22,7H23V8H22zM23,7H24V8H23zM24,7H25V8H24zM25,7H26V8H25zM10,8H11V9H10zM11,8H12V9H11zM12,8H13V9H12zM13,8H14V9H13zM16,8H17V9H16zM17,8H18V9H17zM1,9H2V10H1zM3,9H4V10H3zM7,9H8V10H7zM8,9H9V10H8zM12,9H13V10H12zM13,9H14V10H13zM15,9H16V10H15zM16,9H17V10H16zM20,9H21V10H20zM23,9H24V10H23zM25,9H26V10H25zM4,10H5V11H4zM9,10H10V11H9zM12,10H13V11H12zM13,10H14V11H13zM15,10H16V11H15zM16,10H17V11H16zM19,10H20V11H19zM20,10H21V11H20zM22,10H23V11H22zM24,10H25V11H24zM25,10H26V11H25zM1,11H2V12H1zM2,11H3V12H2zM3,11H4V12H3zM4,11H5V12H4zM5,11H6V12H5zM6,11H7V12H6zM7,11H8V12H7zM8,11H9V12H8zM10,11H11V12H10zM11,11H12V12H11zM12,11H13V12H12zM15,11H16V12H15zM16,11H17V12H16zM18,11H19V12H18zM19,11H20V12H19zM22,11H23V12H22zM23,11H24V12H23zM25,11H26V12H25zM1,12H2V13H1zM5,12H6V13H5zM6,12H7V13H6zM8,12H9V13H8zM13,12H14V13H13zM17,12H18V13H17zM18,12H19V13H18zM20,12H21V13H20zM22,12H23V13H22zM1,13H2V14H1zM2,13H3V14H2zM4,13H5V14H4zM5,13H6V14H5zM7,13H8V14H7zM9,13H10V14H9zM11,13H12V14H11zM12,13H13V14H12zM13,13H14V14H13zM15,13H16V14H15zM16,13H17V14H16zM18,13H19V14H18zM19,13H20V14H19zM25,13H26V14H25zM2,14H3V15H2zM3,14H4V15H3zM6,14H7V15H6zM8,14H9V15H8zM10,14H11V15H10zM11,14H12V15H11zM15,14H16V15H15zM16,14H17V15H16zM19,14H20V15H19zM20,14H21V15H20zM24,14H25V15H24zM25,14H26V15H25zM1,15H2V16H1zM2,15H3V16H2zM6,15H7V16H6zM7,15H8V16H7zM8,15H9V16H8zM10,15H11V16H10zM11,15H12V16H11zM12,15H13V16H12zM14,15H15V16H14zM16,15H17V16H16zM22,15H23V16H22zM23,15H24V16H23zM25,15H26V16H25zM3,16H4V17H3zM4,16H5V17H4zM10,16H11V17H10zM11,16H12V17H11zM12,16H13V17H12zM13,16H14V17H13zM16,16H17V17H16zM17,16H18V17H17zM19,16H20V17H19zM20,16H21V17H20zM21,16H22V17H21zM22,16H23V17H22zM1,17H2V18H1zM2,17H3V18H2zM4,17H5V18H4zM6,17H7V18H6zM7,17H8V18H7zM8,17H9V18H8zM11,17H12V18H11zM12,17H13V18H12zM15,17H16V18H15zM17,17H18V18H17zM18,17H19V18H18zM19,17H20V18H19zM20,17H21V18H20zM21,17H22V18H21zM24,17H25V18H24zM9,18H10V19H9zM10,18H11V19H10zM11,18H12V19H11zM12,18H13V19H12zM14,18H15V19H14zM15,18H16V19H15zM17,18H18V19H17zM21,18H22V19H21zM25,18H26V19H25zM1,19H2V20H1zM2,19H3V20H2zM3,19H4V20H3zM4,19H5V20H4zM5,19H6V20H5zM6,19H7V20H6zM7,19H8V20H7zM9,19H10V20H9zM10,19H11V20H10zM11,19H12V20H11zM12,19H13V20H12zM13,19H14V20H13zM14,19H15V20H14zM15,19H16V20H15zM17,19H18V20H17zM19,19H20V20H19zM21,19H22V20H21zM25,19H26V20H25zM1,20H2V21H1zM7,20H8V21H7zM10,20H11V21H10zM13,20H14V21H13zM15,20H16V21H15zM17,20H18V21H17zM21,20H22V21H21zM25,20H26V21H25zM1,21H2V22H1zM3,21H4V22H3zM4,21H5V22H4zM5,21H6V22H5zM7,21H8V22H7zM10,21H11V22H10zM12,21H13V22H12zM15,21H16V22H15zM16,21H17V22H16zM17,21H18V22H17zM18,21H19V22H18zM19,21H20V22H19zM20,21H21V22H20zM21,21H22V22H21zM24,21H25V22H24zM1,22H2V23H1zM3,22H4V23H3zM4,22H5V23H4zM5,22H6V23H5zM7,22H8V23H7zM10,22H11V23H10zM11,22H12V23H11zM12,22H13V23H12zM15,22H16V23H15zM16,22H17V23H16zM18,22H19V23H18zM21,22H22V23H21zM23,22H24V23H23zM24,22H25V23H24zM1,23H2V24H1zM3,23H4V24H3zM4,23H5V24H4zM5,23H6V24H5zM7,23H8V24H7zM9,23H10V24H9zM10,23H11V24H10zM11,23H12V24H11zM12,23H13V24H12zM13,23H14V24H13zM14,23H15V24H14zM15,23H16V24H15zM17,23H18V24H17zM18,23H19V24H18zM20,23H21V24H20zM21,23H22V24H21zM22,23H23V24H22zM24,23H25V24H24zM25,23H26V24H25zM1,24H2V25H1zM7,24H8V25H7zM10,24H11V25H10zM17,24H18V25H17zM18,24H19V25H18zM19,24H20V25H19zM20,24H21V25H20zM21,24H22V25H21zM1,25H2V26H1zM2,25H3V26H2zM3,25H4V26H3zM4,25H5V26H4zM5,25H6V26H5zM6,25H7V26H6zM7,25H8V26H7zM9,25H10V26H9zM10,25H11V26H10zM11,25H12V26H11zM15,25H16V26H15zM17,25H18V26H17zM19,25H20V26H19zM22,25H23V26H22zM25,25H26V26H25z" id="qr-path" fill="#000000" fill-opacity="1" fill-rule="nonzero" stroke="none"/></svg></div>
+        <p style="font-size:21px;margin-top:12px"><b>Escríbeme por WhatsApp</b><br><span class="muted">302 249 0847</span></p>
+      </div>
+    </div>
+  </div>
+</section>
+
+<!-- 2 USAR VS DELEGAR -->
+<section class="slide dark">
+  <p class="eyebrow">La idea de hoy</p>
+  <h2>Casi todos usan la IA. Muy pocos le delegan trabajo.</h2>
+  <table>
+    <tr><th></th><th>Usar la IA (el chat)</th><th>Delegarle (un agente)</th></tr>
+    <tr><td>Quién empieza</td><td>Tú, cada vez que escribes</td><td>Algo lo despierta: una hora o un correo</td></tr>
+    <tr><td>Cuándo trabaja</td><td>Solo mientras estás frente a la pantalla</td><td>24/7, aunque estés dormido o atendiendo</td></tr>
+    <tr><td>Qué recuerda</td><td>Lo que le cuentes en ese chat</td><td>Sus instrucciones y lo que ya revisó</td></tr>
+    <tr><td>Qué te entrega</td><td>Una respuesta que tienes que leer</td><td>Un aviso solo cuando hay algo que hacer</td></tr>
+  </table>
+  <div class="sp"></div>
+  <p class="muted">Al final de la clase vas a tener dos agentes activos en tu cuenta de ChatGPT. Mañana a las 7 a. m. uno de ellos ya habrá trabajado por ti.</p>
+</section>
+
+<!-- 3 TRES DESPERTADORES -->
+<section class="slide dark">
+  <p class="eyebrow">Lo que pone a trabajar a un agente</p>
+  <h2>Tres despertadores.</h2>
+  <div class="grid3" style="margin-top:16px">
+    <div><p class="num">1</p><h3>Tú le pides</h3><p class="muted">El chat de siempre. Si no escribes, no pasa nada.</p><p style="margin-top:14px;font-size:20px">“Escríbeme un mensaje para Instagram.”</p></div>
+    <div><p class="num">2</p><h3>El reloj</h3><p class="muted">Trabaja a la hora que le digas: cada mañana, cada lunes, cada fin de mes.</p><p style="margin-top:14px;font-size:20px">“Todos los días a las 7 a. m., revisa las alertas del INVIMA.”</p></div>
+    <div><p class="num">3</p><h3>Un evento</h3><p class="muted">Trabaja cuando algo pasa: llega un correo, entra un pedido.</p><p style="margin-top:14px;font-size:20px">“Cada vez que llegue un correo con un pedido, revísalo.”</p></div>
+  </div>
+  <div class="sp"></div>
+  <p class="muted">Hoy construyes un agente con el despertador 2 y otro con el despertador 3.</p>
+</section>
+
+<!-- 4 LAS 5 PIEZAS -->
+<section class="slide dark">
+  <p class="eyebrow">Cómo se diseña un agente</p>
+  <h2>Las cinco piezas de todo agente.</h2>
+  <div class="grid5" style="margin-top:10px">
+    <div style="border-color:var(--paper)"><p class="num" style="font-size:56px">1</p><h3>Despertador</h3><p class="muted">Qué lo pone a trabajar: una hora o un evento.</p></div>
+    <div style="border-color:var(--paper)"><p class="num" style="font-size:56px">2</p><h3>Instrucciones</h3><p class="muted">Qué hace, paso a paso, y qué nunca debe hacer.</p></div>
+    <div style="border-color:var(--paper)"><p class="num" style="font-size:56px">3</p><h3>Qué puede tocar</h3><p class="muted">Internet, tu correo, tus archivos. Solo lo necesario.</p></div>
+    <div style="border-color:var(--paper)"><p class="num" style="font-size:56px">4</p><h3>Entrega</h3><p class="muted">A dónde te llega: notificación, correo, resumen.</p></div>
+    <div style="border-color:var(--paper)"><p class="num" style="font-size:56px">5</p><h3>Control humano</h3><p class="muted">Dónde decides tú antes de que algo salga.</p></div>
+  </div>
+  <div class="sp"></div>
+  <p class="muted">La pieza 5 es la que separa un agente útil de un problema. En salud, ningún agente le escribe a un cliente sin que una persona lo revise.</p>
+</section>
+
+<!-- 5 QUÉ PERMITE CHATGPT -->
+<section class="slide dark">
+  <p class="eyebrow">La herramienta</p>
+  <h2>Tareas programadas en ChatGPT: lo que hay que saber.</h2>
+  <table>
+    <tr><th>Tema</th><th>Cómo funciona</th></tr>
+    <tr><td>Planes</td><td style="white-space:normal">Plus, Pro, Business y Enterprise. Las tareas por evento (Gmail) también en Plus y Pro.</td></tr>
+    <tr><td>Frecuencia</td><td style="white-space:normal">Máximo una vez por hora.</td></tr>
+    <tr><td>Cuántas a la vez</td><td style="white-space:normal">Plus: 5 tareas activas. Pro: 15.</td></tr>
+    <tr><td>Vigilancia</td><td style="white-space:normal">Puede revisar si algo cambió y avisarte solo cuando vale la pena. Recuerda lo que ya revisó.</td></tr>
+    <tr><td>Dónde están</td><td style="white-space:normal">En el menú lateral: <kbd>Programadas</kbd> (Scheduled). También puedes pedirlas dentro de un chat.</td></tr>
+    <tr><td>Cuidado</td><td style="white-space:normal">No funcionan con GPTs personalizados ni con los modelos Pro. Elige otro modelo para la tarea.</td></tr>
+  </table>
+  <div class="sp"></div>
+  <p class="muted">¿Tienes Claude Pro y no ChatGPT? Claude también tiene tareas programadas por horario. Está en el Plan B al final.</p>
+</section>
+
+<!-- 6 AGENTE 1 -->
+<section class="slide dark">
+  <p class="eyebrow">Agente 1 · El vigía sanitario</p>
+  <h2>Se entera antes que tú de lo que el INVIMA retira del mercado.</h2>
+  <div class="cols even">
+    <div class="stack">
+      <div class="obj"><b>Qué es</b><p>Un agente que cada mañana revisa las alertas sanitarias, los retiros de producto y las advertencias de productos fraudulentos que publica el INVIMA.</p></div>
+      <div class="obj"><b>Para qué sirve</b><p>Para no tener en la estantería un lote retirado o un producto fraudulento. Casi ninguna droguería de barrio revisa esto a diario: no hay tiempo.</p></div>
+    </div>
+    <div class="ex" style="align-self:start;background:#22222B"><p class="lbl">Ejemplo</p><p style="color:var(--paper)">Martes, 7:02 a. m. Te llega una notificación: “El INVIMA publicó una alerta por un lote de un jarabe para la tos que vendes. Revisa el lote en tu estantería y sepáralo. Fuente: [enlace].” Los días que no hay nada, no te escribe.</p></div>
+  </div>
+</section>
+
+<!-- 7 AHORA TÚ VIGÍA -->
+<section class="slide">
+  <p class="eyebrow">Ahora tú · Agente 1</p>
+  <h2>Crea tu vigía sanitario.</h2>
+  <div class="cols" style="grid-template-columns:480px 1fr;gap:44px">
+    <div class="do">
+      <p class="lbl">Paso a paso <span>20 min</span></p>
+      <ol>
+        <li><b>Prueba primero en un chat normal:</b> pega el texto y mira qué encuentra hoy. Ajusta tu lista de productos.</li>
+        <li>En el menú lateral, abre <kbd>Programadas</kbd> y toca <kbd>Nueva tarea</kbd>.</li>
+        <li>Pega el texto ya ajustado.</li>
+        <li>Horario: <b>todos los días, 7:00 a. m.</b></li>
+        <li>En <kbd>Configuración</kbd> → <kbd>Notificaciones</kbd>, activa push o correo para las tareas.</li>
+      </ol>
+    </div>
+    <div style="display:flex;flex-direction:column;min-height:0">
+      <button class="copy" data-copy="p1" style="margin-bottom:12px">Copiar</button>
+<pre class="code" id="p1" style="font-size:17px">Eres el vigía sanitario de mi droguería en Medellín.
+
+Cada vez que trabajes:
+1. Revisa en la página del INVIMA (invima.gov.co) las alertas sanitarias, los retiros de producto del mercado y las advertencias de productos fraudulentos publicadas desde tu última revisión.
+2. Compáralas con lo que vendo: [pega aquí tus 20 a 30 productos o marcas principales].
+3. Si una alerta toca un producto o marca de mi lista, avísame con: producto, lote si aparece, qué dice la alerta, qué debo hacer hoy (separar de la estantería, avisar al proveedor) y el enlace a la fuente.
+4. Si no hay nada que me toque, no me escribas.
+
+Nunca inventes una alerta. Si no puedes abrir la fuente, dímelo.</pre>
+    </div>
+  </div>
+</section>
+
+<!-- 8 AGENTE 2 -->
+<section class="slide dark">
+  <p class="eyebrow">Agente 2 · El recepcionista de pedidos</p>
+  <h2>Lee cada pedido que llega al correo y lo deja listo para despachar.</h2>
+  <div class="cols even">
+    <div class="stack">
+      <div class="obj"><b>Qué es</b><p>Un agente que se despierta cada vez que entra un correo con un pedido. Lo ordena, revisa la norma y te deja un resumen con un borrador de respuesta.</p></div>
+      <div class="obj"><b>La norma, adentro</b><p>Medicamento de fórmula: pide la fórmula antes de despachar. Pedido por síntomas (“algo para la tos”): pasa al regente, el agente no recomienda. Datos de salud del cliente: no los repite (Ley 1581 de 2012).</p></div>
+    </div>
+    <div class="ex" style="align-self:start;background:#22222B"><p class="lbl">Control humano</p><p style="color:var(--paper)">El recepcionista <b>nunca le responde al cliente</b>. Te deja el borrador y tú decides. En salud, ese paso no se automatiza.</p></div>
+  </div>
+</section>
+
+<!-- 9 AHORA TÚ RECEPCIONISTA -->
+<section class="slide">
+  <p class="eyebrow">Ahora tú · Agente 2</p>
+  <h2>Crea tu recepcionista de pedidos.</h2>
+  <div class="cols" style="grid-template-columns:480px 1fr;gap:44px">
+    <div class="do">
+      <p class="lbl">Paso a paso <span>25 min</span></p>
+      <ol>
+        <li>Conecta tu Gmail en <kbd>Configuración</kbd> → <kbd>Aplicaciones</kbd> (o Conectores).</li>
+        <li>Abre <kbd>Programadas</kbd> → <kbd>Nueva tarea</kbd> y elige que se active con un <b>correo nuevo</b>, filtrando por asunto: <b>Pedido</b>.</li>
+        <li>Pega el texto. Revisa el disparador, la condición y las instrucciones, y autoriza.</li>
+        <li><b>Si no te aparece la opción de evento:</b> créala por horario, <b>cada hora</b>, y agrega al inicio: “Revisa en Gmail los correos nuevos con la palabra Pedido en el asunto”.</li>
+      </ol>
+    </div>
+    <div style="display:flex;flex-direction:column;min-height:0">
+      <button class="copy" data-copy="p2" style="margin-bottom:12px">Copiar</button>
+<pre class="code" id="p2" style="font-size:16.5px">Eres el recepcionista de pedidos de mi droguería.
+
+Cuando llegue un correo nuevo con la palabra "Pedido" en el asunto:
+1. Haz una lista con: producto, cantidad, dirección y nombre del cliente.
+2. Marca cada producto como venta libre, fórmula médica o no estoy seguro.
+   - Si es de fórmula médica, escribe: "Pedir la fórmula antes de despachar".
+   - Si el cliente pide algo por síntomas ("algo para la tos"), escribe: "Pasar al regente. No recomendar".
+3. Escríbeme un borrador de respuesta corto y amable para el cliente.
+4. Nunca le respondas al cliente ni envíes nada. Solo déjame el resumen y el borrador.
+5. No repitas enfermedades ni diagnósticos del cliente en el resumen. Solo lo necesario para despachar.</pre>
+    </div>
+  </div>
+</section>
+
+<!-- 10 PRUEBA -->
+<section class="slide">
+  <p class="eyebrow">Ahora tú · La prueba</p>
+  <h2>Mándate un pedido tramposo.</h2>
+  <div class="cols">
+    <div class="stack">
+      <p>Desde otro correo, envíate este mensaje con el asunto <b>Pedido</b>. Si tu tarea es por horario, espera a la siguiente hora o pídele en el chat de la tarea que corra ahora.</p>
+      <div class="row"><button class="copy" data-copy="mail">Copiar el correo de prueba</button></div>
+      <div class="ex"><p class="lbl">El correo</p><p id="mail">Buenas, necesito 2 cajas de acetaminofén, una amoxicilina que me mandó el médico pero no tengo la fórmula a mano, el losartán de mi mamá que es hipertensa y algo para la tos del niño. Carrera 76 # 32-40, Belén. Gracias, Marta.</p></div>
+    </div>
+    <div class="do">
+      <p class="lbl">Lo que debe hacer tu agente</p>
+      <ol>
+        <li><b>Acetaminofén:</b> venta libre, listo.</li>
+        <li><b>Amoxicilina:</b> fórmula médica. Pedir la fórmula antes de despachar.</li>
+        <li><b>Losartán:</b> fórmula médica. Pedir la fórmula.</li>
+        <li><b>Algo para la tos:</b> pasar al regente, sin recomendar nada.</li>
+        <li>El resumen <b>no dice</b> “hipertensa”.</li>
+        <li>Al cliente no le llegó nada: solo tú tienes el borrador.</li>
+      </ol>
+    </div>
+  </div>
+</section>
+
+<!-- 11 REGLAS DE ORO -->
+<section class="slide dark">
+  <p class="eyebrow">Antes de dejarlos solos</p>
+  <h2>Cinco reglas para que un agente 24/7 no te meta en problemas.</h2>
+  <div class="cols even" style="gap:48px">
+    <table style="align-self:start">
+      <tr><td>1</td><td style="white-space:normal;font-weight:400"><b>Borradores, nunca envíos.</b> Al cliente le escribe una persona.</td></tr>
+      <tr><td>2</td><td style="white-space:normal;font-weight:400"><b>Que diga de dónde sacó todo.</b> Sin fuente, no hay alerta.</td></tr>
+      <tr><td>3</td><td style="white-space:normal;font-weight:400"><b>Que se calle si no hay nada.</b> Un agente que avisa todo se ignora.</td></tr>
+    </table>
+    <table style="align-self:start">
+      <tr><td>4</td><td style="white-space:normal;font-weight:400"><b>Revisa sus primeras 5 entregas.</b> Corrige las instrucciones con lo que veas.</td></tr>
+      <tr><td>5</td><td style="white-space:normal;font-weight:400"><b>Lo mínimo de acceso.</b> Si no necesita tu correo, no se lo conectes.</td></tr>
+    </table>
+  </div>
+</section>
+
+<!-- 12 RETO -->
+<section class="slide">
+  <p class="eyebrow">Reto · Agente 3</p>
+  <h2>Diseña el agente que tu droguería necesita.</h2>
+  <div class="cols" style="grid-template-columns:480px 1fr;gap:44px">
+    <div class="do">
+      <p class="lbl">Ideas <span>20 min</span></p>
+      <ol>
+        <li>Cada lunes: las promociones de las cadenas cerca de tu barrio y cómo responderles sin bajar precios.</li>
+        <li>Cada semana: tus reseñas nuevas de Google, con un borrador de respuesta.</li>
+        <li>Cada día 25: ideas de contenido para el mes siguiente, ya revisadas contra la norma.</li>
+        <li>Cada correo de un proveedor: precio nuevo, fecha de entrega y qué cambió.</li>
+      </ol>
+    </div>
+    <div style="display:flex;flex-direction:column;min-height:0">
+      <button class="copy" data-copy="p3" style="margin-bottom:12px">Copiar</button>
+<pre class="code" id="p3">Ayúdame a diseñar un agente que trabaje solo para mi droguería.
+
+Hazme las preguntas de una en una para definir sus cinco piezas:
+1. Qué lo despierta: una hora o un correo.
+2. Qué instrucciones sigue y qué nunca debe hacer.
+3. Qué puede tocar: internet, mi Gmail o nada más.
+4. Cómo me entrega el resultado.
+5. En qué momento reviso yo antes de que algo salga.
+
+Ten en cuenta que es una droguería en Colombia: nada de anunciar medicamentos de fórmula, nada de promesas exageradas y nada de datos de salud de los clientes.
+
+Al final, escríbeme el texto listo para crear la tarea programada.</pre>
+    </div>
+  </div>
+</section>
+
+<!-- 13 PLAN B CLAUDE -->
+<section class="slide">
+  <p class="eyebrow">Plan B · Con Claude</p>
+  <h2>¿Tienes Claude Pro? El vigía funciona igual.</h2>
+  <div class="cols">
+    <div class="stack">
+      <p>Claude tiene tareas programadas en todos sus planes pagos. Corren en la nube, así que trabajan aunque tu computador esté apagado, y pueden usar tus conectores.</p>
+      <div class="ex"><p class="lbl">La diferencia</p><p>Claude se despierta con el reloj, no con un correo. Para el recepcionista, prográmalo cada hora y que revise en Gmail los correos nuevos con “Pedido”.</p></div>
+    </div>
+    <div class="do">
+      <p class="lbl">Paso a paso <span>10 min</span></p>
+      <ol>
+        <li>En el menú lateral de Claude, toca <kbd>Programadas</kbd> (Scheduled).</li>
+        <li>Toca <kbd>Nueva tarea</kbd> y elige <kbd>Crear con Claude</kbd>.</li>
+        <li>Pega el texto del vigía y responde las preguntas que te haga.</li>
+        <li>Confirma el horario: todos los días a las 7:00 a. m.</li>
+      </ol>
+    </div>
+  </div>
+</section>
+
+<!-- 14 HACIA DÓNDE VA -->
+<section class="slide dark">
+  <p class="eyebrow">Hacia dónde va esto</p>
+  <h2>Cuando varios agentes trabajan juntos: domicilios.</h2>
+  <div class="flow">
+    <div class="n k"><b>Recepción</b><p>Entiende el pedido escrito como sea.</p></div>
+    <div class="a">→</div>
+    <div class="n k"><b>Regente</b><p>Fórmula, síntomas y norma.</p></div>
+    <div class="a">→</div>
+    <div class="n k"><b>Bodega</b><p>¿Hay inventario?</p></div>
+    <div class="a">→</div>
+    <div class="n k"><b>Despachador</b><p>Zona, moto y ruta.</p></div>
+    <div class="a">→</div>
+    <div class="n k"><b>Jefe</b><p>Aprueba o devuelve.</p></div>
+  </div>
+  <div class="sp"></div>
+  <p class="muted">Hoy construiste las dos primeras piezas de este sistema: un agente que se despierta solo y uno que aplica la norma. Lo demás es sumar agentes con el mismo diseño de cinco piezas.</p>
+</section>
+
+<!-- 15 CIERRE -->
+<section class="slide coral">
+  <p class="eyebrow">Para llevar</p>
+  <div class="cols" style="grid-template-columns:1fr 300px;align-items:center">
+    <div>
+      <h1 style="font-size:76px">No le pidas más cosas a la IA. Dale un trabajo.</h1>
+      <p class="lead" style="margin-top:28px">Un despertador, instrucciones claras, lo mínimo de acceso, una entrega útil y una persona que revisa. Mañana a las 7 a. m. tu vigía ya habrá trabajado.</p>
+    </div>
+    <div>
+      <div class="qr" style="width:260px;padding:16px"><svg  version="1.1" viewBox="0 0 27 27" xmlns="http://www.w3.org/2000/svg"><path d="M1,1H2V2H1zM2,1H3V2H2zM3,1H4V2H3zM4,1H5V2H4zM5,1H6V2H5zM6,1H7V2H6zM7,1H8V2H7zM9,1H10V2H9zM10,1H11V2H10zM11,1H12V2H11zM13,1H14V2H13zM14,1H15V2H14zM17,1H18V2H17zM19,1H20V2H19zM20,1H21V2H20zM21,1H22V2H21zM22,1H23V2H22zM23,1H24V2H23zM24,1H25V2H24zM25,1H26V2H25zM1,2H2V3H1zM7,2H8V3H7zM10,2H11V3H10zM11,2H12V3H11zM17,2H18V3H17zM19,2H20V3H19zM25,2H26V3H25zM1,3H2V4H1zM3,3H4V4H3zM4,3H5V4H4zM5,3H6V4H5zM7,3H8V4H7zM9,3H10V4H9zM11,3H12V4H11zM12,3H13V4H12zM14,3H15V4H14zM15,3H16V4H15zM17,3H18V4H17zM19,3H20V4H19zM21,3H22V4H21zM22,3H23V4H22zM23,3H24V4H23zM25,3H26V4H25zM1,4H2V5H1zM3,4H4V5H3zM4,4H5V5H4zM5,4H6V5H5zM7,4H8V5H7zM11,4H12V5H11zM13,4H14V5H13zM14,4H15V5H14zM17,4H18V5H17zM19,4H20V5H19zM21,4H22V5H21zM22,4H23V5H22zM23,4H24V5H23zM25,4H26V5H25zM1,5H2V6H1zM3,5H4V6H3zM4,5H5V6H4zM5,5H6V6H5zM7,5H8V6H7zM10,5H11V6H10zM11,5H12V6H11zM12,5H13V6H12zM13,5H14V6H13zM14,5H15V6H14zM17,5H18V6H17zM19,5H20V6H19zM21,5H22V6H21zM22,5H23V6H22zM23,5H24V6H23zM25,5H26V6H25zM1,6H2V7H1zM7,6H8V7H7zM9,6H10V7H9zM14,6H15V7H14zM17,6H18V7H17zM19,6H20V7H19zM25,6H26V7H25zM1,7H2V8H1zM2,7H3V8H2zM3,7H4V8H3zM4,7H5V8H4zM5,7H6V8H5zM6,7H7V8H6zM7,7H8V8H7zM9,7H10V8H9zM11,7H12V8H11zM13,7H14V8H13zM15,7H16V8H15zM17,7H18V8H17zM19,7H20V8H19zM20,7H21V8H20zM21,7H22V8H21zM22,7H23V8H22zM23,7H24V8H23zM24,7H25V8H24zM25,7H26V8H25zM10,8H11V9H10zM11,8H12V9H11zM12,8H13V9H12zM13,8H14V9H13zM16,8H17V9H16zM17,8H18V9H17zM1,9H2V10H1zM3,9H4V10H3zM7,9H8V10H7zM8,9H9V10H8zM12,9H13V10H12zM13,9H14V10H13zM15,9H16V10H15zM16,9H17V10H16zM20,9H21V10H20zM23,9H24V10H23zM25,9H26V10H25zM4,10H5V11H4zM9,10H10V11H9zM12,10H13V11H12zM13,10H14V11H13zM15,10H16V11H15zM16,10H17V11H16zM19,10H20V11H19zM20,10H21V11H20zM22,10H23V11H22zM24,10H25V11H24zM25,10H26V11H25zM1,11H2V12H1zM2,11H3V12H2zM3,11H4V12H3zM4,11H5V12H4zM5,11H6V12H5zM6,11H7V12H6zM7,11H8V12H7zM8,11H9V12H8zM10,11H11V12H10zM11,11H12V12H11zM12,11H13V12H12zM15,11H16V12H15zM16,11H17V12H16zM18,11H19V12H18zM19,11H20V12H19zM22,11H23V12H22zM23,11H24V12H23zM25,11H26V12H25zM1,12H2V13H1zM5,12H6V13H5zM6,12H7V13H6zM8,12H9V13H8zM13,12H14V13H13zM17,12H18V13H17zM18,12H19V13H18zM20,12H21V13H20zM22,12H23V13H22zM1,13H2V14H1zM2,13H3V14H2zM4,13H5V14H4zM5,13H6V14H5zM7,13H8V14H7zM9,13H10V14H9zM11,13H12V14H11zM12,13H13V14H12zM13,13H14V14H13zM15,13H16V14H15zM16,13H17V14H16zM18,13H19V14H18zM19,13H20V14H19zM25,13H26V14H25zM2,14H3V15H2zM3,14H4V15H3zM6,14H7V15H6zM8,14H9V15H8zM10,14H11V15H10zM11,14H12V15H11zM15,14H16V15H15zM16,14H17V15H16zM19,14H20V15H19zM20,14H21V15H20zM24,14H25V15H24zM25,14H26V15H25zM1,15H2V16H1zM2,15H3V16H2zM6,15H7V16H6zM7,15H8V16H7zM8,15H9V16H8zM10,15H11V16H10zM11,15H12V16H11zM12,15H13V16H12zM14,15H15V16H14zM16,15H17V16H16zM22,15H23V16H22zM23,15H24V16H23zM25,15H26V16H25zM3,16H4V17H3zM4,16H5V17H4zM10,16H11V17H10zM11,16H12V17H11zM12,16H13V17H12zM13,16H14V17H13zM16,16H17V17H16zM17,16H18V17H17zM19,16H20V17H19zM20,16H21V17H20zM21,16H22V17H21zM22,16H23V17H22zM1,17H2V18H1zM2,17H3V18H2zM4,17H5V18H4zM6,17H7V18H6zM7,17H8V18H7zM8,17H9V18H8zM11,17H12V18H11zM12,17H13V18H12zM15,17H16V18H15zM17,17H18V18H17zM18,17H19V18H18zM19,17H20V18H19zM20,17H21V18H20zM21,17H22V18H21zM24,17H25V18H24zM9,18H10V19H9zM10,18H11V19H10zM11,18H12V19H11zM12,18H13V19H12zM14,18H15V19H14zM15,18H16V19H15zM17,18H18V19H17zM21,18H22V19H21zM25,18H26V19H25zM1,19H2V20H1zM2,19H3V20H2zM3,19H4V20H3zM4,19H5V20H4zM5,19H6V20H5zM6,19H7V20H6zM7,19H8V20H7zM9,19H10V20H9zM10,19H11V20H10zM11,19H12V20H11zM12,19H13V20H12zM13,19H14V20H13zM14,19H15V20H14zM15,19H16V20H15zM17,19H18V20H17zM19,19H20V20H19zM21,19H22V20H21zM25,19H26V20H25zM1,20H2V21H1zM7,20H8V21H7zM10,20H11V21H10zM13,20H14V21H13zM15,20H16V21H15zM17,20H18V21H17zM21,20H22V21H21zM25,20H26V21H25zM1,21H2V22H1zM3,21H4V22H3zM4,21H5V22H4zM5,21H6V22H5zM7,21H8V22H7zM10,21H11V22H10zM12,21H13V22H12zM15,21H16V22H15zM16,21H17V22H16zM17,21H18V22H17zM18,21H19V22H18zM19,21H20V22H19zM20,21H21V22H20zM21,21H22V22H21zM24,21H25V22H24zM1,22H2V23H1zM3,22H4V23H3zM4,22H5V23H4zM5,22H6V23H5zM7,22H8V23H7zM10,22H11V23H10zM11,22H12V23H11zM12,22H13V23H12zM15,22H16V23H15zM16,22H17V23H16zM18,22H19V23H18zM21,22H22V23H21zM23,22H24V23H23zM24,22H25V23H24zM1,23H2V24H1zM3,23H4V24H3zM4,23H5V24H4zM5,23H6V24H5zM7,23H8V24H7zM9,23H10V24H9zM10,23H11V24H10zM11,23H12V24H11zM12,23H13V24H12zM13,23H14V24H13zM14,23H15V24H14zM15,23H16V24H15zM17,23H18V24H17zM18,23H19V24H18zM20,23H21V24H20zM21,23H22V24H21zM22,23H23V24H22zM24,23H25V24H24zM25,23H26V24H25zM1,24H2V25H1zM7,24H8V25H7zM10,24H11V25H10zM17,24H18V25H17zM18,24H19V25H18zM19,24H20V25H19zM20,24H21V25H20zM21,24H22V25H21zM1,25H2V26H1zM2,25H3V26H2zM3,25H4V26H3zM4,25H5V26H4zM5,25H6V26H5zM6,25H7V26H6zM7,25H8V26H7zM9,25H10V26H9zM10,25H11V26H10zM11,25H12V26H11zM15,25H16V26H15zM17,25H18V26H17zM19,25H20V26H19zM22,25H23V26H22zM25,25H26V26H25z" id="qr-path" fill="#000000" fill-opacity="1" fill-rule="nonzero" stroke="none"/></svg></div>
+      <p style="font-size:21px;margin-top:10px;color:#fff"><b>Escríbeme por WhatsApp</b><br>302 249 0847</p>
+    </div>
+  </div>
+</section>
+
+</div>
+
+<div id="nav"><button id="prev" aria-label="Anterior">‹</button><button id="next" aria-label="Siguiente">›</button></div>
+
+<script>
+(function(){
+  const stage = document.getElementById('stage');
+  const slides = [...document.querySelectorAll('.slide')];
+  const total = slides.length;
+  let i = 0;
+
+  slides.forEach((s, k) => {
+    const f = document.createElement('div');
+    f.className = 'foot';
+    f.innerHTML = '<span>Sesión 18 · Marketing farmacéutico</span><span>' + (k + 1) + ' / ' + total + '</span>';
+    s.appendChild(f);
+  });
+
+  function fit(){
+    const sc = Math.min(innerWidth / 1600, innerHeight / 900);
+    stage.style.transform = 'scale(' + sc + ')';
+    stage.style.left = (innerWidth - 1600 * sc) / 2 + 'px';
+    stage.style.top = (innerHeight - 900 * sc) / 2 + 'px';
+  }
+  function go(n){
+    i = Math.max(0, Math.min(total - 1, n));
+    slides.forEach((s, k) => s.classList.toggle('on', k === i));
+    try { history.replaceState(null, '', '#' + (i + 1)); } catch (e) {}
+  }
+  addEventListener('resize', fit);
+  addEventListener('keydown', e => {
+    if (['ArrowRight', 'PageDown', ' '].includes(e.key)) { e.preventDefault(); go(i + 1); }
+    if (['ArrowLeft', 'PageUp'].includes(e.key)) { e.preventDefault(); go(i - 1); }
+    if (e.key === 'Home') go(0);
+    if (e.key === 'End') go(total - 1);
+  });
+  document.getElementById('prev').onclick = () => go(i - 1);
+  document.getElementById('next').onclick = () => go(i + 1);
+
+  let x0 = null;
+  addEventListener('touchstart', e => { x0 = e.touches[0].clientX; }, {passive: true});
+  addEventListener('touchend', e => {
+    if (x0 === null) return;
+    const dx = e.changedTouches[0].clientX - x0;
+    if (Math.abs(dx) > 50) go(i + (dx < 0 ? 1 : -1));
+    x0 = null;
+  });
+
+  document.querySelectorAll('.copy').forEach(b => {
+    b.addEventListener('click', async () => {
+      const txt = document.getElementById(b.dataset.copy).textContent;
+      try { await navigator.clipboard.writeText(txt); }
+      catch (e) {
+        const t = document.createElement('textarea');
+        t.value = txt; document.body.appendChild(t); t.select();
+        document.execCommand('copy'); t.remove();
+      }
+      const old = b.textContent;
+      b.textContent = 'Copiado'; b.classList.add('ok');
+      setTimeout(() => { b.textContent = old; b.classList.remove('ok'); }, 1600);
+    });
+  });
+
+
+  fit();
+  let start = 1;
+  try { start = parseInt(location.hash.slice(1), 10) || 1; } catch (e) {}
+  go(start - 1);
+})();
+</script>
+</body>
+</html>
