@@ -1,0 +1,234 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Agencia de agentes · Campaña de droguería</title>
+<style>
+:root{--ink:#16161D;--paper:#F6F5F1;--white:#FFFFFC;--line:#DEDBD3;--muted:#55555F;--coral:#C23A18;--coral2:#FF5C39;--green:#1F7A4D;--amber:#B7791F;--floor:#E9E5DC}
+*{box-sizing:border-box;margin:0;padding:0}
+body{font-family:Calibri,Carlito,"Segoe UI",Arial,sans-serif;background:var(--paper);color:var(--ink);font-size:16px}
+header{background:var(--ink);color:var(--paper);padding:14px 22px;display:flex;align-items:center;justify-content:space-between;gap:12px;flex-wrap:wrap}
+header h1{font:700 23px Cambria,Georgia,serif}
+header .st{font-size:14px;color:#B9B9C4}
+.btn{background:var(--coral);color:#fff;border:0;padding:9px 15px;font:700 14px inherit;font-family:inherit;border-radius:3px;cursor:pointer}
+.btn.sec{background:#2A2A33}.btn.lite{background:var(--white);color:var(--ink);border:1px solid var(--line)}
+.btn:disabled{opacity:.5;cursor:not-allowed}
+main{display:grid;grid-template-columns:minmax(560px,1.25fr) 1fr;gap:18px;padding:18px 22px}
+@media(max-width:1100px){main{grid-template-columns:1fr}}
+h2{font:700 19px Cambria,Georgia,serif;margin-bottom:8px}
+.panel{background:var(--white);border:1px solid var(--line);padding:14px 16px;margin-bottom:16px}
+textarea{width:100%;height:150px;font:13px/1.45 Consolas,monospace;border:1px solid var(--line);padding:8px;resize:vertical}
+.hint{font-size:13px;color:var(--muted);margin:6px 0}
+.row{display:flex;gap:8px;align-items:center;flex-wrap:wrap}
+/* office */
+#office{position:relative;height:470px;background:var(--floor);background-image:linear-gradient(#ddd8cc 1px,transparent 1px),linear-gradient(90deg,#ddd8cc 1px,transparent 1px);background-size:40px 40px;border:1px solid var(--line);overflow:hidden}
+.desk{position:absolute;width:150px;text-align:center}
+.desk .tbl{height:46px;background:#C9BBA3;border-radius:4px;border-bottom:6px solid #A8987E;margin-top:4px;position:relative}
+.desk .tbl::after{content:"";position:absolute;left:52px;top:8px;width:44px;height:28px;background:#2A2A33;border-radius:2px;box-shadow:inset 0 0 0 3px #3a3a46}
+.av{width:46px;height:46px;border-radius:50%;margin:0 auto;display:flex;align-items:center;justify-content:center;font:700 17px Cambria,serif;color:#fff;transition:transform .3s}
+.desk.busy .av{animation:bob .5s infinite alternate}
+@keyframes bob{to{transform:translateY(-6px)}}
+.desk .nm{font:700 13px Calibri,sans-serif;margin-top:5px}
+.desk .rl{font-size:11px;color:var(--muted)}
+.bub{position:absolute;bottom:118px;left:50%;transform:translateX(-50%);background:#fff;border:1px solid var(--ink);padding:5px 8px;font-size:12px;width:178px;border-radius:6px;opacity:0;transition:opacity .25s;pointer-events:none;z-index:3}
+.bub::after{content:"";position:absolute;bottom:-6px;left:50%;margin-left:-5px;border:5px solid transparent;border-top-color:var(--ink);border-bottom:0}
+.desk.talk .bub{opacity:1}
+#doc{position:absolute;width:34px;height:42px;background:#fff;border:2px solid var(--ink);border-radius:2px;left:20px;top:230px;transition:left .7s ease-in-out,top .7s ease-in-out;z-index:4;display:flex;align-items:center;justify-content:center;font:700 11px sans-serif}
+#doc.r{background:#F8DCD3}#doc.y{background:#FBEBD0}#doc.g{background:#D6EBDD}
+#inbox{position:absolute;left:12px;top:200px;width:60px;text-align:center;font-size:11px;color:var(--muted)}
+#inbox b{display:block;font:700 26px Cambria,serif;color:var(--ink)}
+#outbox{position:absolute;right:12px;top:200px;width:70px;text-align:center;font-size:11px;color:var(--muted)}
+#outbox b{display:block;font:700 26px Cambria,serif;color:var(--green)}
+#rest{position:absolute;inset:0;background:rgba(22,22,29,.55);display:none;align-items:flex-start;justify-content:center;padding-top:14px;z-index:6;pointer-events:none}
+#rest span{background:var(--ink);color:#fff;padding:8px 16px;border-radius:20px;font-weight:700}
+body.resting #rest{display:flex}
+/* log + results */
+#log{height:200px;overflow:auto;font-size:13px;line-height:1.5}
+#log p{border-bottom:1px solid #eee;padding:3px 0}
+#log b{font-weight:700}
+.sem{display:inline-block;width:12px;height:12px;border-radius:50%;vertical-align:middle;margin-right:5px}
+.s-r{background:var(--coral)}.s-y{background:#E0A526}.s-g{background:var(--green)}.s-x{background:#888}
+table{width:100%;border-collapse:collapse;font-size:13.5px}
+th{text-align:left;font-size:11px;letter-spacing:1px;text-transform:uppercase;border-bottom:2px solid var(--ink);padding:6px}
+td{border-bottom:1px solid var(--line);padding:7px 6px;vertical-align:top}
+td s{color:var(--muted)}
+.why{font-size:12px;color:var(--muted);margin-top:3px}
+.kpis{display:grid;grid-template-columns:repeat(4,1fr);gap:8px;margin-bottom:10px}
+.kpis div{background:var(--paper);padding:8px 10px;border-top:3px solid var(--ink)}
+.kpis b{display:block;font:700 22px Cambria,serif}.kpis span{font-size:12px;color:var(--muted)}
+</style>
+</head>
+<body>
+<header>
+  <div><h1>Agencia de agentes</h1><div class="st">Campaña omnicanal de diciembre · Droguería · El Jefe revisa todo antes de publicar</div></div>
+  <div class="row">
+    <label class="st">Velocidad <select id="speed"><option value="1.6">Lenta</option><option value="1" selected>Normal</option><option value=".45">Rápida</option></select></label>
+    <button class="btn" id="run">Poner a trabajar</button>
+    <button class="btn sec" id="restBtn">☕ Modo descanso</button>
+  </div>
+</header>
+<main>
+<div>
+  <div id="office">
+    <div id="inbox"><b id="nIn">0</b>por revisar</div>
+    <div id="outbox"><b id="nOut">0</b>aprobadas</div>
+    <div id="doc">—</div>
+    <div id="rest"><span>☕ Estás descansando. La oficina trabaja sola: pega piezas nuevas y arranca el ciclo.</span></div>
+  </div>
+  <div class="panel" style="margin-top:16px">
+    <h2>Bitácora de la oficina</h2>
+    <div id="log"><p class="hint">Pega la campaña y toca “Poner a trabajar”.</p></div>
+  </div>
+</div>
+<div>
+  <div class="panel">
+    <h2>1. Pega la campaña</h2>
+    <p class="hint">Una pieza por línea: <b>Canal | Producto | Texto</b>. Así te la entrega ChatGPT en el paso 1.</p>
+    <textarea id="input"></textarea>
+    <div class="row" style="margin-top:8px"><button class="btn lite" id="demo">Usar campaña de ejemplo</button><label class="hint"><input type="checkbox" id="auto" checked> Trabajar sola cuando pegue piezas nuevas</label></div>
+  </div>
+  <div class="panel">
+    <h2>2. Informe del Estratega</h2>
+    <div class="kpis" id="kpis"></div>
+    <div id="byCh" class="hint"></div>
+    <div id="topInf" class="hint"></div>
+  </div>
+  <div class="panel">
+    <h2>3. Piezas revisadas</h2>
+    <div class="row" style="margin-bottom:8px"><button class="btn lite" id="copyOk">Copiar campaña aprobada</button></div>
+    <table><thead><tr><th></th><th>Canal · Producto</th><th>Pieza final</th></tr></thead><tbody id="res"></tbody></table>
+  </div>
+</div>
+</main>
+<script>
+const $=s=>document.querySelector(s);
+/* ---------- catálogo ---------- */
+const CAT={
+ 'acetaminofén 500 mg':['Venta libre','2025M-0001111'],'ibuprofeno 400 mg':['Venta libre','2025M-0001234'],'loratadina 10 mg':['Venta libre','2025M-0001345'],
+ 'amoxicilina 500 mg':['Fórmula médica'],'losartán 50 mg':['Fórmula médica'],'atorvastatina 20 mg':['Fórmula médica'],
+ 'termómetro digital':['Dispositivo médico'],'tensiómetro digital':['Dispositivo médico'],'glucómetro':['Dispositivo médico'],
+ 'protector solar fps 50':['Cosmético'],'crema antipañalitis':['Cosmético'],'vitamina c 500 mg':['Suplemento'],
+ 'leche de fórmula etapa 1':['Fórmula infantil']};
+const norm=s=>s.toLowerCase().normalize('NFD').replace(/[̀-ͯ]/g,'').replace(/\s+/g,' ').trim();
+function tipo(p){const n=norm(p);for(const k in CAT)if(norm(k)==n||n.includes(norm(k))||norm(k).includes(n))return{t:CAT[k][0],reg:CAT[k][1]};return{t:'Desconocido'}}
+const OFICIALES=['instagram','facebook','whatsapp','tiktok','vitrina','google maps','email','correo','domicilios','web','sms','volante','radio'];
+const EXAG=/(garantizad|100 ?%|milagro|cura|sin efectos secundarios|el mejor|lo mejor|la mejor|elimina para siempre|infalible|inmediato|adi[oó]s para siempre)/i;
+const PROMO=/(\d+ ?%|descuento|2 ?x ?1|3 ?x ?2|promo|oferta|regalo|obsequio|gratis)/i;
+const VIGENCIA=/(hasta|v[aá]lid|del \d+ al \d+|vigencia|solo (hoy|este))/i;
+const SENS=/(presi[oó]n|diabetes|az[uú]car|colesterol|tiroides|depresi[oó]n|ansiedad|vih|embarazo|c[aá]ncer)/i;
+const PERSONA=/(\bdon |\bdoña |\bsr\.? |\bsra\.? |\{nombre\})/i;
+const LEY=['es un medicamento','no exceder su consumo','leer indicaciones','consultar al m[eé]dico','reg\\. ?san'];
+const LEYENDAS='Es un medicamento. No exceder su consumo. Leer indicaciones y contraindicaciones en la etiqueta. Si los síntomas persisten, consultar al médico.';
+
+/* ---------- Revisor normativo ---------- */
+function revisar(p){
+  const f=[],T=p.tipo.t,txt=p.texto,c=norm(p.canal);
+  if(T=='Fórmula médica')f.push({n:'r',k:'Medicamento con fórmula al público',d:'Solo se anuncia a médicos y odontólogos (Decreto 677 de 1995, art. 79; Res. 1896 de 2023).'});
+  if(T=='Fórmula infantil')f.push({n:'r',k:'Promoción de fórmula infantil',d:'No se promociona al público ni con regalos (Decreto 1397 de 1992).'});
+  if(EXAG.test(txt))f.push({n:'r',k:'Promesa exagerada',d:'No se pueden exagerar beneficios ni crear falsas expectativas (Res. 1896 de 2023).'});
+  if(['whatsapp','sms','email','correo'].includes(c)&&PERSONA.test(txt)&&SENS.test(txt))f.push({n:'r',k:'Dato de salud del cliente',d:'Nombre + condición de salud es dato sensible (Ley 1581 de 2012).'});
+  if(T=='Venta libre'&&PROMO.test(txt))f.push({n:'r',k:'Promoción en medicamento',d:'La guía del INVIMA no permite incentivos en dinero o especie al consumidor para medicamentos.'});
+  if(!OFICIALES.includes(c))f.push({n:'y',k:'Canal no oficial',d:'Solo en canales oficiales de la droguería; el tercero responde igual (Res. 1896 de 2023).'});
+  if(T=='Venta libre'&&!LEY.every(l=>new RegExp(l,'i').test(txt)))f.push({n:'y',k:'Faltan leyendas obligatorias',d:'Venta libre debe decir: es un medicamento, no exceder su consumo, leer etiqueta, consultar al médico y registro sanitario.'});
+  if(['Cosmético','Suplemento','Dispositivo médico'].includes(T)&&PROMO.test(txt)&&!VIGENCIA.test(txt))f.push({n:'y',k:'Promoción sin vigencia',d:'Toda promoción debe decir hasta cuándo y dónde aplica.'});
+  if(T=='Desconocido')f.push({n:'y',k:'Producto fuera del catálogo',d:'Verifica su condición de venta en el registro sanitario antes de publicar.'});
+  const notas=[];
+  if(T=='Dispositivo médico')notas.push('Dispositivo médico: confirma con el fabricante si la pieza requiere autorización de publicidad del INVIMA (Decreto 4725 de 2005).');
+  if(T=='Venta libre')notas.push('El laboratorio reporta la pieza en Publimed antes de difundirla.');
+  return{f,notas,sem:f.some(x=>x.n=='r')?'r':f.length?'y':'g'};
+}
+/* ---------- Corrector ---------- */
+function corregir(p,rev){
+  const T=p.tipo.t,ks=rev.f.map(x=>x.k);let t=p.texto,canal=p.canal,prod=p.producto,cambios=[];
+  if(T=='Fórmula infantil')return{descartar:true};
+  if(ks.includes('Medicamento con fórmula al público')||ks.includes('Dato de salud del cliente')){
+    t='¿Tienes fórmula médica? Te la despachamos con la asesoría de nuestro regente, en la droguería o a domicilio.';prod='Servicio de fórmulas';cambios.push('Quité el medicamento y los datos de salud: ahora es un mensaje de servicio');}
+  else if(ks.includes('Promesa exagerada')||ks.includes('Promoción en medicamento')){
+    const base={'Venta libre':`${p.producto}: pregúntale a nuestro regente si es adecuado para ti.`,'Suplemento':`${p.producto}, un complemento para tu alimentación en esta temporada.`,'Cosmético':`${p.producto}, para el cuidado de tu piel esta temporada.`,'Dispositivo médico':`${p.producto}, disponible en nuestra droguería.`};
+    t=base[T]||`${p.producto}, disponible en nuestra droguería.`;cambios.push('Reescribí sin promesas ni promociones');}
+  if(ks.includes('Canal no oficial')){canal='Instagram';cambios.push('Pasé la pieza al Instagram oficial');}
+  if(T=='Venta libre'&&prod!='Servicio de fórmulas'&&!LEY.every(l=>new RegExp(l,'i').test(t))){t=t.replace(/\s*$/,' ')+LEYENDAS+' Reg. San. INVIMA '+(p.tipo.reg||'[número]')+'.';cambios.push('Agregué las leyendas obligatorias');}
+  if(ks.includes('Promoción sin vigencia')){t+=' Válido hasta el 31 de diciembre de 2026 en tienda y domicilios.';cambios.push('Agregué la vigencia');}
+  if(ks.includes('Producto fuera del catálogo'))return{descartar:true};
+  return{texto:t,canal,producto:prod,tipo:prod=='Servicio de fórmulas'?{t:'Servicio'}:p.tipo,cambios};
+}
+/* ---------- oficina ---------- */
+const AG=[
+ {id:'plan',nm:'Planeador',rl:'Clasifica canal y producto',c:'#3B5B8C',x:110,y:95},
+ {id:'rev',nm:'Revisora normativa',rl:'Semáforo legal',c:'#C23A18',x:330,y:95},
+ {id:'cor',nm:'Corrector',rl:'Arregla lo que falla',c:'#B7791F',x:330,y:290},
+ {id:'jefe',nm:'Jefe',rl:'Aprueba o devuelve',c:'#16161D',x:110,y:290},
+ {id:'est',nm:'Estratega',rl:'Informe final',c:'#1F7A4D',x:550,y:195}];
+const office=$('#office');
+AG.forEach(a=>{const d=document.createElement('div');d.className='desk';d.id='d-'+a.id;d.style.left=a.x+'px';d.style.top=a.y+'px';d.innerHTML=`<div class="bub"></div><div class="av" style="background:${a.c}">${a.nm[0]}</div><div class="tbl"></div><div class="nm">${a.nm}</div><div class="rl">${a.rl}</div>`;office.appendChild(d)});
+function fitOffice(){const w=office.clientWidth;const sc=Math.min(1,w/720);AG.forEach(a=>{const d=$('#d-'+a.id);d.style.left=(a.x*sc+(w>720?(w-720)/2:0))+'px'})}
+addEventListener('resize',fitOffice);fitOffice();
+const sp=()=>+$('#speed').value;const wait=ms=>new Promise(r=>setTimeout(r,ms*sp()));
+async function go(id,txt,ms=900){
+  const d=$('#d-'+id),doc=$('#doc');doc.style.left=(d.offsetLeft+58)+'px';doc.style.top=(d.offsetTop+56)+'px';
+  await wait(700);d.classList.add('busy','talk');d.querySelector('.bub').textContent=txt;await wait(ms);d.classList.remove('busy');
+  setTimeout(()=>d.classList.remove('talk'),900*sp());
+}
+function log(h){const l=$('#log');if(l.querySelector('.hint'))l.innerHTML='';l.insertAdjacentHTML('afterbegin','<p>'+h+'</p>')}
+/* ---------- ciclo ---------- */
+let RES=[],running=false,lastRun='';
+function parse(t){return t.split('\n').map(l=>l.trim()).filter(l=>l&&l.includes('|')).map(l=>{const [c,p,...x]=l.split('|').map(s=>s.trim());return{canal:c,producto:p,texto:x.join(' | ')}}).filter(p=>p.texto)}
+async function correr(){
+  if(running)return;const piezas=parse($('#input').value);if(!piezas.length){log('<b>Jefe:</b> no hay piezas. Pega la campaña en el formato Canal | Producto | Texto.');return}
+  running=true;$('#run').disabled=true;lastRun=$('#input').value;RES=[];pintar();
+  $('#nIn').textContent=piezas.length;$('#nOut').textContent=0;
+  log(`<b>Jefe:</b> llegaron ${piezas.length} piezas. ¡A trabajar!`);
+  for(let i=0;i<piezas.length;i++){
+    let p={...piezas[i],original:piezas[i].texto,ronda:0,historia:[]};const doc=$('#doc');doc.className='';doc.textContent='#'+(i+1);
+    p.tipo=tipo(p.producto);
+    await go('plan',`Pieza ${i+1}: ${p.canal} · ${p.tipo.t}`);
+    let rev,fin=null;
+    while(true){
+      p.ronda++;rev=revisar(p);doc.className=rev.sem;
+      await go('rev',rev.f.length?`${rev.sem=='r'?'Rojo':'Amarillo'}: ${rev.f.map(x=>x.k).join(', ')}`:'Verde: cumple las reglas',1100);
+      log(`<span class="sem s-${rev.sem}"></span><b>Revisora</b> · pieza ${i+1}, ronda ${p.ronda}: ${rev.f.length?rev.f.map(x=>x.k).join(' · '):'cumple'}`);
+      if(rev.sem=='g'){await go('jefe','Aprobada ✓');fin='g';log(`<b>Jefe</b> · pieza ${i+1} aprobada.`);break}
+      if(p.ronda>=3){await go('jefe','Tres rondas: se descarta');fin='x';break}
+      await go('jefe','Devuelta al Corrector');
+      const c=corregir(p,rev);p.historia.push(...rev.f);
+      if(c.descartar){await go('cor','Esto no se puede corregir');await go('jefe','Descartada ✕');fin='x';log(`<span class="sem s-x"></span><b>Jefe</b> · pieza ${i+1} descartada: ${rev.f[0].k}.`);break}
+      await go('cor',c.cambios.join('. ')||'Ajusté el texto',1100);log(`<b>Corrector</b> · pieza ${i+1}: ${c.cambios.join(' · ')}`);
+      Object.assign(p,{texto:c.texto,canal:c.canal,producto:c.producto,tipo:c.tipo});
+    }
+    p.fin=fin;p.notas=rev.notas;p.motivos=[...new Set(p.historia.map(x=>x.k+': '+x.d))];RES.push(p);
+    $('#nIn').textContent=piezas.length-i-1;$('#nOut').textContent=RES.filter(r=>r.fin=='g').length;pintar();
+  }
+  $('#doc').className='g';$('#doc').textContent='✓';
+  await go('est',`Informe listo: ${RES.filter(r=>r.fin=='g').length} de ${RES.length} piezas al aire`,1400);
+  log(`<b>Estratega</b> · informe listo.`);running=false;$('#run').disabled=false;
+}
+function pintar(){
+  const ok=RES.filter(r=>r.fin=='g'),primera=ok.filter(r=>r.ronda==1).length,desc=RES.filter(r=>r.fin=='x').length;
+  $('#kpis').innerHTML=[['Revisadas',RES.length],['Aprobadas',ok.length],['A la primera',primera],['Descartadas',desc]].map(([a,b])=>`<div><span>${a}</span><b>${b}</b></div>`).join('');
+  const ch={};ok.forEach(r=>ch[r.canal]=(ch[r.canal]||0)+1);
+  $('#byCh').innerHTML=RES.length?'<b>Al aire por canal:</b> '+(Object.entries(ch).map(([k,v])=>`${k} ${v}`).join(' · ')||'ninguna'):'';
+  const inf={};RES.forEach(r=>r.historia.forEach(h=>inf[h.k]=(inf[h.k]||0)+1));
+  $('#topInf').innerHTML=Object.keys(inf).length?'<b>Lo que más se rechazó:</b> '+Object.entries(inf).sort((a,b)=>b[1]-a[1]).map(([k,v])=>`${k} (${v})`).join(' · '):'';
+  $('#res').innerHTML=RES.map(r=>`<tr><td><span class="sem s-${r.fin}"></span></td><td><b>${r.canal}</b><br>${r.producto}<br><span class="why">${r.ronda} ronda${r.ronda>1?'s':''}</span></td><td>${r.fin=='x'?'<b>Descartada.</b> ':''}${r.fin=='g'?r.texto:''}${r.texto!=r.original||r.fin=='x'?`<div class="why"><s>${r.original}</s></div>`:''}${r.motivos.map(m=>`<div class="why">• ${m}</div>`).join('')}${(r.notas||[]).map(n=>`<div class="why">ℹ ${n}</div>`).join('')}</td></tr>`).join('');
+}
+const DEMO=`Instagram | Acetaminofén 500 mg | Esta Navidad que nada te detenga: Acetaminofén 500 mg, alivio garantizado para el dolor de cabeza. ¡Pídelo ya!
+WhatsApp | Amoxicilina 500 mg | ¿Gripa fuerte? Llévate Amoxicilina 500 mg con 20 % de descuento solo esta semana.
+Vitrina | Protector solar FPS 50 | Para tus vacaciones de diciembre: protector solar FPS 50 con 15 % de descuento del 1 al 31 de diciembre.
+Google Maps | Termómetro digital | Termómetro digital: mide la fiebre en 10 segundos. Disponible en nuestra droguería de Belén.
+Influenciador | Loratadina 10 mg | Yo siempre llevo Loratadina 10 mg en la maleta, ¡es lo mejor para la alergia y sin efectos secundarios!
+WhatsApp | Losartán 50 mg | Don Jaime, ya llegó su Losartán 50 mg para la presión. Lo esperamos.
+Instagram | Vitamina C 500 mg | Vitamina C 500 mg: cura la gripa y refuerza tus defensas esta temporada.
+Domicilios | Leche de fórmula etapa 1 | Pide tu leche de fórmula etapa 1 a domicilio y llévate un regalo para el bebé.
+Email | Crema antipañalitis | Crema antipañalitis 2x1 hasta el 24 de diciembre. Piel feliz para tu bebé.
+Vitrina | Ibuprofeno 400 mg | Ibuprofeno 400 mg. Es un medicamento. No exceder su consumo. Leer indicaciones y contraindicaciones en la etiqueta. Si los síntomas persisten, consultar al médico. Reg. San. INVIMA 2025M-0001234.`;
+$('#demo').onclick=()=>{$('#input').value=DEMO;if($('#auto').checked)correr()};
+$('#run').onclick=correr;
+$('#restBtn').onclick=()=>{document.body.classList.toggle('resting');$('#restBtn').textContent=document.body.classList.contains('resting')?'Volver':'☕ Modo descanso'};
+let tmr;$('#input').addEventListener('input',()=>{clearTimeout(tmr);tmr=setTimeout(()=>{if($('#auto').checked&&!running&&$('#input').value.trim()&&$('#input').value!=lastRun)correr()},1500)});
+setInterval(()=>{if($('#auto').checked&&!running&&$('#input').value.trim()&&$('#input').value!=lastRun&&document.body.classList.contains('resting'))correr()},4000);
+$('#copyOk').onclick=()=>{const t=RES.filter(r=>r.fin=='g').map(r=>`${r.canal} | ${r.producto} | ${r.texto}`).join('\n');navigator.clipboard&&navigator.clipboard.writeText(t);$('#copyOk').textContent='Copiada ✓'};
+pintar();
+</script>
+</body>
+</html>
