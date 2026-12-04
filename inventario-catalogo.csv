@@ -1,0 +1,25 @@
+SKU,Producto,Categoria,Descripcion,Precio,Stock,Foto,Tipo
+VL001,Acetaminofén 500 mg x 100 tabletas,Medicamentos de venta libre,Analgésico y antipirético en tabletas.,18900,24,https://sanogusano.github.io/esumer-marketing-con-ia/cat/vl001.jpg,Venta libre
+VL002,Ibuprofeno 400 mg x 10 cápsulas,Medicamentos de venta libre,Analgésico antiinflamatorio en cápsulas blandas.,9500,2,https://sanogusano.github.io/esumer-marketing-con-ia/cat/vl002.jpg,Venta libre
+VL003,Loratadina 10 mg x 10 tabletas,Medicamentos de venta libre,Antihistamínico en tabletas.,7800,15,https://sanogusano.github.io/esumer-marketing-con-ia/cat/vl003.jpg,Venta libre
+VL004,Sales de rehidratación oral x 4 sobres,Medicamentos de venta libre,Sobres para preparar suero oral.,12400,9,https://sanogusano.github.io/esumer-marketing-con-ia/cat/vl004.jpg,Venta libre
+FM001,Amoxicilina 500 mg x 21 cápsulas,Medicamentos,Antibiótico.,21000,30,https://sanogusano.github.io/esumer-marketing-con-ia/cat/fm001.jpg,Fórmula médica
+FM002,Losartán 50 mg x 30 tabletas,Medicamentos,Antihipertensivo.,15600,40,https://sanogusano.github.io/esumer-marketing-con-ia/cat/fm002.jpg,Fórmula médica
+FM003,Atorvastatina 20 mg x 30 tabletas,Medicamentos,Hipolipemiante.,19800,22,https://sanogusano.github.io/esumer-marketing-con-ia/cat/fm003.jpg,Fórmula médica
+CS001,Protector solar FPS 50 x 120 ml,Dermocosmética,Protección solar de amplio espectro para rostro y cuerpo.,62900,12,https://sanogusano.github.io/esumer-marketing-con-ia/cat/cs001.jpg,Cosmético
+CS002,Crema antipañalitis x 110 g,Bebés,Crema protectora para la zona del pañal.,23500,3,https://sanogusano.github.io/esumer-marketing-con-ia/cat/cs002.jpg,Cosmético
+CS003,Agua micelar x 400 ml,Dermocosmética,Limpia y desmaquilla sin enjuague.,34900,8,https://sanogusano.github.io/esumer-marketing-con-ia/cat/cs003.jpg,Cosmético
+CS004,Crema hidratante corporal x 400 ml,Dermocosmética,Hidratación diaria para piel seca.,28900,14,https://sanogusano.github.io/esumer-marketing-con-ia/cat/cs004.jpg,Cosmético
+CS005,Bloqueador labial FPS 30,Dermocosmética,Protección y humectación para labios.,11900,0,https://sanogusano.github.io/esumer-marketing-con-ia/cat/cs005.jpg,Cosmético
+CS006,Desodorante roll-on x 50 ml,Cuidado personal,Protección antitranspirante de 48 horas.,13900,20,https://sanogusano.github.io/esumer-marketing-con-ia/cat/cs006.jpg,Cosmético
+CP001,Pañales etapa 3 x 30,Bebés,Pañales desechables talla 3.,42900,6,https://sanogusano.github.io/esumer-marketing-con-ia/cat/cp001.jpg,Cuidado personal
+CP002,Toallitas húmedas x 100,Bebés,Toallitas sin alcohol para bebé.,9900,18,https://sanogusano.github.io/esumer-marketing-con-ia/cat/cp002.jpg,Cuidado personal
+CP003,Crema dental x 3 unidades,Cuidado personal,"Crema dental con flúor, paquete ahorro.",16500,25,https://sanogusano.github.io/esumer-marketing-con-ia/cat/cp003.jpg,Cuidado personal
+CP004,Cepillo dental suave x 2,Cuidado personal,"Cerdas suaves, paquete por dos.",8900,1,https://sanogusano.github.io/esumer-marketing-con-ia/cat/cp004.jpg,Cuidado personal
+CP005,Seda dental x 50 m,Cuidado personal,Hilo dental encerado con menta.,7500,11,https://sanogusano.github.io/esumer-marketing-con-ia/cat/cp005.jpg,Cuidado personal
+DM001,Termómetro digital,Dispositivos médicos,"Lectura en segundos, punta flexible.",24900,7,https://sanogusano.github.io/esumer-marketing-con-ia/cat/dm001.jpg,Dispositivo médico
+DM002,Tensiómetro digital de brazo,Dispositivos médicos,Mide presión arterial y pulso. Memoria de lecturas.,139000,2,https://sanogusano.github.io/esumer-marketing-con-ia/cat/dm002.jpg,Dispositivo médico
+DM003,Tapabocas x 50 unidades,Dispositivos médicos,Tapabocas desechables de tres capas.,14900,30,https://sanogusano.github.io/esumer-marketing-con-ia/cat/dm003.jpg,Dispositivo médico
+DM004,Curitas x 100 unidades,Dispositivos médicos,Apósitos adhesivos surtidos.,10900,16,https://sanogusano.github.io/esumer-marketing-con-ia/cat/dm004.jpg,Dispositivo médico
+SP001,Vitamina C 500 mg x 100 tabletas,Suplementos,Suplemento dietario de vitamina C.,22900,13,https://sanogusano.github.io/esumer-marketing-con-ia/cat/sp001.jpg,Suplemento
+SP002,Multivitamínico x 60 tabletas,Suplementos,Suplemento dietario con vitaminas y minerales.,38900,5,https://sanogusano.github.io/esumer-marketing-con-ia/cat/sp002.jpg,Suplemento

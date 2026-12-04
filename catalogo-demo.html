@@ -1,0 +1,197 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Catálogo de la droguería</title>
+<style>
+:root{--ink:#16161D;--paper:#F6F5F1;--white:#FFFFFC;--line:#DEDBD3;--muted:#5C5C66;--coral:#C23A18;--green:#1F7A4D;--amber:#B7791F}
+*{box-sizing:border-box;margin:0;padding:0}
+body{font-family:Calibri,Carlito,"Segoe UI",Arial,sans-serif;background:var(--paper);color:var(--ink);font-size:16px}
+header{background:var(--ink);color:#fff;padding:14px 18px;display:flex;align-items:center;gap:12px;flex-wrap:wrap;position:sticky;top:0;z-index:5}
+header h1{font:700 22px Cambria,Georgia,serif;flex:1;min-width:180px}
+.btn{background:var(--coral);color:#fff;border:0;padding:9px 14px;font:700 14px inherit;font-family:inherit;border-radius:3px;cursor:pointer}
+.btn.sec{background:#2E2E38}.btn.lite{background:var(--white);color:var(--ink);border:1px solid var(--line)}.btn.wa{background:var(--green)}
+.btn:disabled{opacity:.45;cursor:not-allowed}
+.bar{display:flex;gap:8px;flex-wrap:wrap;align-items:center;padding:12px 18px;background:var(--white);border-bottom:1px solid var(--line)}
+input,select,textarea{font:inherit;font-size:15px;padding:8px 10px;border:1px solid var(--line);border-radius:3px;background:#fff}
+#q{flex:1;min-width:180px}
+main{padding:16px 18px;max-width:1300px;margin:auto}
+.grid{display:grid;grid-template-columns:repeat(auto-fill,minmax(210px,1fr));gap:14px}
+.card{background:var(--white);border:1px solid var(--line);display:flex;flex-direction:column;position:relative}
+.card img{width:100%;aspect-ratio:4/5;object-fit:cover;background:#eee}
+.card .b{padding:10px 12px;display:flex;flex-direction:column;gap:5px;flex:1}
+.card h3{font:700 16px/1.25 Calibri,sans-serif}
+.card .d{font-size:13px;color:var(--muted)}
+.card .p{font:700 19px Cambria,serif}
+.card .ley{font-size:10.5px;color:var(--muted);line-height:1.3}
+.card .acts{display:flex;gap:6px;margin-top:auto;padding-top:6px}
+.card .acts .btn{flex:1;padding:8px 6px;font-size:13px}
+.tag{position:absolute;top:8px;left:8px;background:var(--amber);color:#fff;font:700 12px sans-serif;padding:3px 8px;border-radius:2px}
+.sel{position:absolute;top:8px;right:8px;width:22px;height:22px;accent-color:var(--coral)}
+.count{color:var(--muted);font-size:14px}
+#cartBtn b{background:#fff;color:var(--coral);border-radius:10px;padding:0 7px;margin-left:4px}
+.drawer{position:fixed;top:0;right:0;width:min(420px,100%);height:100%;background:var(--white);box-shadow:-10px 0 30px rgba(0,0,0,.2);transform:translateX(105%);transition:transform .25s;z-index:20;display:flex;flex-direction:column}
+.drawer.on{transform:none}
+.drawer .hd{padding:14px 16px;border-bottom:1px solid var(--line);display:flex;justify-content:space-between;align-items:center}
+.drawer .hd h2{font:700 20px Cambria,serif}
+.drawer .bd{padding:14px 16px;overflow:auto;flex:1}
+.line{display:flex;gap:10px;align-items:center;border-bottom:1px solid var(--line);padding:8px 0}
+.line img{width:48px;height:60px;object-fit:cover}
+.line .n{flex:1;font-size:14px}
+.qty{display:flex;align-items:center;gap:6px}.qty button{width:28px;height:28px;border:1px solid var(--line);background:#fff;font-weight:700;cursor:pointer}
+.tot{font:700 22px Cambria,serif;margin:12px 0}
+.fld{display:flex;flex-direction:column;gap:4px;margin-bottom:10px;font-size:14px}
+.note{font-size:12px;color:var(--muted)}
+table{width:100%;border-collapse:collapse;font-size:13px}td,th{border-bottom:1px solid var(--line);padding:6px;text-align:left}
+.st-Enviado{color:var(--green);font-weight:700}.st-Abandonado{color:var(--coral);font-weight:700}.st-Abierto{color:var(--amber);font-weight:700}
+#printHead{display:none}
+@media print{
+  header,.bar,.drawer,.acts,.sel,#cartBtn{display:none!important}
+  #printHead{display:block;margin-bottom:12px}#printHead h1{font:700 24px Cambria,serif}
+  body{background:#fff}.grid{grid-template-columns:repeat(3,1fr);gap:10px}.card{break-inside:avoid}
+}
+</style>
+</head>
+<body>
+<header>
+  <h1 id="storeName">Mi droguería</h1>
+  <button class="btn sec" id="cfgBtn">Configurar</button>
+  <button class="btn sec" id="regBtn">Carritos</button>
+  <button class="btn" id="cartBtn">Carrito <b id="nCart">0</b></button>
+</header>
+<div class="bar">
+  <input id="q" placeholder="Buscar producto…">
+  <select id="cat"><option value="">Todas las categorías</option></select>
+  <span class="count" id="count"></span>
+  <button class="btn lite" data-mos="6">Mosaico de 6</button>
+  <button class="btn lite" data-mos="8">Mosaico de 8</button>
+  <button class="btn lite" id="pdfBtn">PDF del catálogo</button>
+</div>
+<main>
+  <div id="printHead"><h1></h1><p class="note"></p></div>
+  <p class="note" id="msg" style="margin-bottom:10px"></p>
+  <div class="grid" id="grid"></div>
+</main>
+
+<div class="drawer" id="cart"><div class="hd"><h2>Tu pedido</h2><button class="btn lite" data-close>Cerrar</button></div>
+  <div class="bd"><div id="lines"></div><div class="tot" id="tot"></div>
+    <div class="fld">Tu nombre<input id="cName"></div>
+    <div class="fld">Tu WhatsApp<input id="cTel" placeholder="300 123 4567" inputmode="tel"></div>
+    <label class="note" style="display:flex;gap:6px;margin-bottom:12px"><input type="checkbox" id="cOk"> Autorizo a la droguería a usar mis datos para gestionar este pedido (Ley 1581 de 2012).</label>
+    <button class="btn wa" id="send" style="width:100%">Enviar pedido por WhatsApp</button>
+    <p class="note" style="margin-top:8px">Los medicamentos se despachan según la norma. Si necesitas un medicamento con fórmula médica, escríbenos y te asesora el regente.</p>
+  </div></div>
+
+<div class="drawer" id="cfg"><div class="hd"><h2>Configurar</h2><button class="btn lite" data-close>Cerrar</button></div>
+  <div class="bd">
+    <div class="fld">Nombre de la droguería<input id="kName"></div>
+    <div class="fld">WhatsApp de la droguería (con 57)<input id="kWa" placeholder="573001234567"></div>
+    <div class="fld">Enlace del Google Sheet publicado como CSV<input id="kCsv"><span class="note">Archivo → Compartir → Publicar en la Web → CSV. Vacío = datos de ejemplo.</span></div>
+    <div class="fld">Enlace prellenado del Formulario de Google (opcional)<textarea id="kForm" rows="3"></textarea><span class="note">Campos en este orden: Consecutivo, Cliente, Teléfono, Productos, Total, Estado.</span></div>
+    <button class="btn" id="kSave" style="width:100%">Guardar y recargar</button>
+  </div></div>
+
+<div class="drawer" id="reg"><div class="hd"><h2>Carritos</h2><button class="btn lite" data-close>Cerrar</button></div>
+  <div class="bd"><p class="note" style="margin-bottom:8px">Registro de este dispositivo. Con el formulario configurado, también quedan en tu Google Sheet.</p><table><thead><tr><th>#</th><th>Cliente</th><th>Total</th><th>Estado</th></tr></thead><tbody id="regBody"></tbody></table></div></div>
+
+<script>
+const $=s=>document.querySelector(s),$$=s=>[...document.querySelectorAll(s)];
+const S={get(k,d){try{return JSON.parse(localStorage.getItem(k))??d}catch(e){return d}},set(k,v){try{localStorage.setItem(k,JSON.stringify(v))}catch(e){}}};
+const money=n=>'$'+Math.round(n).toLocaleString('es-CO');
+const num=v=>+String(v).replace(/[^\d]/g,'')||0;
+let CFG=S.get('cat_cfg',{name:'Mi droguería',wa:'',csv:'',form:''});
+let PROD=[],CART=S.get('cat_cart',{}),SEL=new Set(),CUR=S.get('cat_cur',null);
+const LEY='Es un medicamento. No exceder su consumo. Leer indicaciones y contraindicaciones en la etiqueta. Si los síntomas persisten, consultar al médico.';
+function parseCSV(t){t=t.replace(/^﻿/,'');const R=[];let r=[],f='',q=false;for(let i=0;i<t.length;i++){const c=t[i];if(q){if(c=='"'){if(t[i+1]=='"'){f+='"';i++}else q=false}else f+=c}else if(c=='"')q=true;else if(c==','){r.push(f);f=''}else if(c=='\n'||c=='\r'){if(c=='\r'&&t[i+1]=='\n')i++;r.push(f);f='';if(r.some(x=>x.trim()))R.push(r);r=[]}else f+=c}r.push(f);if(r.some(x=>x.trim()))R.push(r);const h=R.shift().map(x=>x.trim());return R.map(x=>Object.fromEntries(h.map((k,i)=>[k,(x[i]||'').trim()])))}
+const img=u=>{try{return new URL(u,location.href).origin===location.origin?u:'https://images.weserv.nl/?url='+encodeURIComponent(u)}catch(e){return u}};
+const esFormula=p=>/f[oó]rmula/i.test(p.Tipo||'');
+const esVL=p=>/venta libre/i.test(p.Tipo||'');
+/* ---------- carga ---------- */
+async function cargar(){
+  $('#storeName').textContent=CFG.name;document.title='Catálogo · '+CFG.name;
+  try{const r=await fetch(CFG.csv||'inventario-catalogo.csv',{cache:'no-store'});const all=parseCSV(await r.text());
+    const ocultos=all.filter(esFormula).length;
+    PROD=all.filter(p=>!esFormula(p)&&num(p.Stock)>0);
+    $('#msg').textContent=`Inventario actualizado: ${new Date().toLocaleString('es-CO')} · ${PROD.length} productos disponibles${ocultos?` · ${ocultos} con fórmula médica ocultos por norma`:''}.`;
+    const cats=[...new Set(PROD.map(p=>p.Categoria))].sort();$('#cat').innerHTML='<option value="">Todas las categorías</option>'+cats.map(c=>`<option>${c}</option>`).join('');
+    Object.keys(CART).forEach(k=>{if(!PROD.find(p=>p.SKU==k))delete CART[k]});pintar();pintarCart();
+  }catch(e){$('#msg').textContent='No pude leer el inventario. Revisa el enlace del Google Sheet en Configurar.'}
+}
+function filtrados(){const q=$('#q').value.toLowerCase(),c=$('#cat').value;return PROD.filter(p=>(!c||p.Categoria==c)&&(!q||(p.Producto+' '+p.Descripcion).toLowerCase().includes(q)))}
+function pintar(){
+  const L=filtrados();$('#count').textContent=L.length+' productos';
+  $('#grid').innerHTML=L.map(p=>`<div class="card">${num(p.Stock)<=3?'<span class="tag">Últimas unidades</span>':''}<input type="checkbox" class="sel" data-sel="${p.SKU}" ${SEL.has(p.SKU)?'checked':''} title="Elegir para el mosaico"><img src="${img(p.Foto)}" alt="${p.Producto}" loading="lazy"><div class="b"><h3>${p.Producto}</h3><p class="d">${p.Descripcion}</p><p class="p">${money(num(p.Precio))}</p>${esVL(p)?`<p class="ley">${LEY}</p>`:''}<div class="acts"><button class="btn" data-add="${p.SKU}">Agregar</button><button class="btn lite" data-foto="${p.SKU}">Foto</button></div></div></div>`).join('')||'<p class="note">No hay productos con ese filtro.</p>';
+  $$('[data-add]').forEach(b=>b.onclick=()=>add(b.dataset.add,1));
+  $$('[data-foto]').forEach(b=>b.onclick=()=>bajarFoto(PROD.find(p=>p.SKU==b.dataset.foto)));
+  $$('[data-sel]').forEach(c=>c.onchange=()=>{c.checked?SEL.add(c.dataset.sel):SEL.delete(c.dataset.sel)});
+  const ph=$('#printHead');ph.querySelector('h1').textContent='Catálogo · '+CFG.name;ph.querySelector('p').textContent='Precios y disponibilidad al '+new Date().toLocaleString('es-CO')+(CFG.wa?' · Pedidos por WhatsApp: +'+CFG.wa:'');
+}
+['#q','#cat'].forEach(s=>$(s).addEventListener('input',pintar));
+/* ---------- carrito ---------- */
+function add(sku,d){const p=PROD.find(x=>x.SKU==sku);const n=(CART[sku]||0)+d;CART[sku]=Math.max(0,Math.min(num(p.Stock),n));if(!CART[sku])delete CART[sku];
+  if(Object.keys(CART).length&&!CUR){CUR={id:sigConsec(),estado:'Abierto',hora:Date.now()};}
+  S.set('cat_cart',CART);S.set('cat_cur',CUR);pintarCart();if(d>0&&n>num(p.Stock))alert('Solo hay '+p.Stock+' unidades disponibles.')}
+function sigConsec(){const n=S.get('cat_consec',0)+1;S.set('cat_consec',n);return 'P-'+String(n).padStart(4,'0')}
+function items(){return Object.entries(CART).map(([k,q])=>({p:PROD.find(x=>x.SKU==k),q})).filter(x=>x.p)}
+function total(){return items().reduce((s,x)=>s+num(x.p.Precio)*x.q,0)}
+function pintarCart(){
+  const I=items();$('#nCart').textContent=I.reduce((s,x)=>s+x.q,0);
+  $('#lines').innerHTML=I.map(({p,q})=>`<div class="line"><img src="${img(p.Foto)}"><div class="n">${p.Producto}<br><span class="note">${money(num(p.Precio))}</span></div><div class="qty"><button data-m="${p.SKU}">−</button>${q}<button data-p="${p.SKU}">+</button></div></div>`).join('')||'<p class="note">Tu carrito está vacío.</p>';
+  $('#tot').textContent=I.length?'Total: '+money(total()):'';
+  $$('[data-m]').forEach(b=>b.onclick=()=>add(b.dataset.m,-1));$$('[data-p]').forEach(b=>b.onclick=()=>add(b.dataset.p,1));
+}
+function registrar(estado){
+  if(!CUR||!items().length)return;CUR.estado=estado;CUR.cliente=$('#cName').value.trim();CUR.tel=$('#cTel').value.trim();CUR.total=total();
+  CUR.productos=items().map(({p,q})=>`${q} x ${p.Producto}`).join('; ');
+  const R=S.get('cat_reg',[]);const i=R.findIndex(r=>r.id==CUR.id);i>=0?R[i]={...CUR}:R.unshift({...CUR});S.set('cat_reg',R.slice(0,200));
+  enviarForm(CUR);
+}
+function enviarForm(c){
+  if(!CFG.form)return;try{const u=new URL(CFG.form.trim());const ids=[...u.searchParams.keys()].filter(k=>k.startsWith('entry.'));
+    const base=u.origin+u.pathname.replace(/viewform$/,'formResponse');const fd=new FormData();
+    [c.id,c.cliente||'(sin nombre)',c.tel||'',c.productos,c.total,c.estado].forEach((v,i)=>ids[i]&&fd.append(ids[i],v));
+    fetch(base,{method:'POST',mode:'no-cors',body:fd,keepalive:true}).catch(()=>{});}catch(e){}
+}
+$('#send').onclick=()=>{
+  const I=items();if(!I.length)return alert('Agrega productos al carrito.');
+  if(!$('#cName').value.trim()||num($('#cTel').value)<1e9)return alert('Escribe tu nombre y tu número de WhatsApp.');
+  if(!$('#cOk').checked)return alert('Debes autorizar el uso de tus datos para gestionar el pedido.');
+  if(!CFG.wa)return alert('La droguería aún no configuró su WhatsApp (botón Configurar).');
+  const txt=`Hola ${CFG.name}, quiero hacer este pedido (${CUR.id}):\n`+I.map(({p,q})=>`• ${q} x ${p.Producto} – ${money(num(p.Precio)*q)}`).join('\n')+`\nTotal: ${money(total())}\nNombre: ${$('#cName').value.trim()}\nTeléfono: ${$('#cTel').value.trim()}`;
+  registrar('Enviado');window.open('https://wa.me/'+CFG.wa.replace(/\D/g,'')+'?text='+encodeURIComponent(txt),'_blank');
+  CART={};CUR=null;S.set('cat_cart',CART);S.set('cat_cur',null);pintarCart();$('#cart').classList.remove('on');
+};
+['#cName','#cTel'].forEach(s=>$(s).addEventListener('change',()=>registrar('Abierto')));
+document.addEventListener('visibilitychange',()=>{if(document.visibilityState=='hidden'&&CUR&&items().length)registrar('Abandonado')});
+/* ---------- fotos y mosaico ---------- */
+function cargarImg(u){return new Promise((ok,ko)=>{const i=new Image();i.crossOrigin='anonymous';i.onload=()=>ok(i);i.onerror=ko;i.src=img(u)})}
+async function bajarFoto(p){try{const r=await fetch(img(p.Foto));const b=await r.blob();const a=document.createElement('a');a.href=URL.createObjectURL(b);a.download=p.SKU+'-'+p.Producto.replace(/[^\w]+/g,'-')+'.jpg';a.click()}catch(e){window.open(p.Foto,'_blank')}}
+async function mosaico(n){
+  let L=PROD.filter(p=>SEL.has(p.SKU));if(!L.length)L=filtrados();L=L.slice(0,n);if(!L.length)return;
+  const W=1080,H=1350,cols=2,rows=n/2,top=120,bot=110,gw=(W-60)/cols,gh=(H-top-bot)/rows;
+  const c=document.createElement('canvas');c.width=W;c.height=H;const x=c.getContext('2d');
+  x.fillStyle='#F6F5F1';x.fillRect(0,0,W,H);x.fillStyle='#16161D';x.fillRect(0,0,W,top-20);
+  x.fillStyle='#fff';x.font='bold 44px Georgia';x.fillText(CFG.name,30,64);
+  for(let i=0;i<L.length;i++){const p=L[i],cx=30+(i%cols)*gw,cy=top+Math.floor(i/cols)*gh;
+    x.fillStyle='#fff';x.fillRect(cx+6,cy+6,gw-12,gh-12);
+    try{const im=await cargarImg(p.Foto);const ih=gh-110,iw=ih*0.8;x.drawImage(im,cx+(gw-iw)/2,cy+14,iw,ih)}catch(e){}
+    x.fillStyle='#16161D';x.font='bold 22px Arial';let t=p.Producto;while(x.measureText(t).width>gw-40)t=t.slice(0,-2);if(t!=p.Producto)t+='…';x.fillText(t,cx+20,cy+gh-62);
+    x.fillStyle='#C23A18';x.font='bold 30px Georgia';x.fillText(money(num(p.Precio)),cx+20,cy+gh-24);
+    if(num(p.Stock)<=3){x.fillStyle='#B7791F';x.fillRect(cx+14,cy+14,190,34);x.fillStyle='#fff';x.font='bold 18px Arial';x.fillText('Últimas unidades',cx+24,cy+38)}}
+  x.fillStyle='#16161D';x.font='20px Arial';x.fillText('Precios y disponibilidad al '+new Date().toLocaleString('es-CO'),30,H-60);
+  if(CFG.wa)x.fillText('Pide por WhatsApp: +'+CFG.wa,30,H-28);
+  try{const a=document.createElement('a');a.href=c.toDataURL('image/jpeg',.9);a.download=`mosaico-${n}-${Date.now()}.jpg`;a.click()}catch(e){alert('Alguna foto no permite crear el mosaico. Prueba con otras fotos.')}
+}
+$$('[data-mos]').forEach(b=>b.onclick=()=>mosaico(+b.dataset.mos));
+$('#pdfBtn').onclick=()=>window.print();
+/* ---------- paneles ---------- */
+const open=id=>{$$('.drawer').forEach(d=>d.classList.toggle('on',d.id==id))};
+$('#cartBtn').onclick=()=>open('cart');$('#cfgBtn').onclick=()=>{$('#kName').value=CFG.name;$('#kWa').value=CFG.wa;$('#kCsv').value=CFG.csv;$('#kForm').value=CFG.form;open('cfg')};
+$('#regBtn').onclick=()=>{$('#regBody').innerHTML=S.get('cat_reg',[]).map(r=>`<tr><td>${r.id}</td><td>${r.cliente||'—'}<br><span class="note">${r.productos}</span></td><td>${money(r.total)}</td><td class="st-${r.estado}">${r.estado}</td></tr>`).join('')||'<tr><td colspan="4" class="note">Todavía no hay carritos.</td></tr>';open('reg')};
+$$('[data-close]').forEach(b=>b.onclick=()=>$$('.drawer').forEach(d=>d.classList.remove('on')));
+$('#kSave').onclick=()=>{CFG={name:$('#kName').value.trim()||'Mi droguería',wa:$('#kWa').value.replace(/\D/g,''),csv:$('#kCsv').value.trim(),form:$('#kForm').value.trim()};S.set('cat_cfg',CFG);$$('.drawer').forEach(d=>d.classList.remove('on'));cargar()};
+cargar();
+</script>
+</body>
+</html>
