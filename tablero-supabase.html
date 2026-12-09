@@ -1,0 +1,198 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Droguería · Tablero comercial</title>
+<script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script>
+<style>
+:root{--ink:#16161D;--paper:#F6F5F1;--white:#FFFFFC;--line:#DEDBD3;--muted:#5C5C66;--coral:#C23A18;--coral2:#FF5C39;--green:#1F7A4D;--amber:#B7791F}
+*{box-sizing:border-box;margin:0;padding:0}
+body{font-family:Calibri,Carlito,"Segoe UI",Arial,sans-serif;background:var(--paper);color:var(--ink);font-size:16px}
+header{background:var(--ink);color:#fff;padding:12px 20px;display:flex;align-items:center;gap:14px;flex-wrap:wrap}
+header h1{font:700 22px Cambria,Georgia,serif;flex:1}
+nav{display:flex;gap:6px;flex-wrap:wrap}
+nav button,.btn{background:#2E2E38;color:#fff;border:0;padding:9px 14px;font:700 14px inherit;font-family:inherit;border-radius:3px;cursor:pointer}
+nav button.on{background:var(--coral2)}
+.btn.pri{background:var(--coral)}.btn.ok{background:var(--green)}.btn.lite{background:var(--white);color:var(--ink);border:1px solid var(--line)}
+.mode{font-size:12px;color:#B9B9C4}
+main{padding:20px;max-width:1250px;margin:auto}
+section{display:none}section.on{display:block}
+h2{font:700 22px Cambria,Georgia,serif;margin:6px 0 12px}
+.kpi{display:grid;grid-template-columns:repeat(auto-fit,minmax(170px,1fr));gap:12px;margin-bottom:18px}
+.kpi div{background:var(--white);border-top:4px solid var(--coral);padding:12px 14px}
+.kpi span{font-size:13px;color:var(--muted)}.kpi b{display:block;font:700 26px Cambria,serif}
+.chart{display:flex;align-items:flex-end;gap:3px;height:200px;background:var(--white);padding:12px;margin-bottom:18px}
+.chart i{flex:1;background:var(--coral2);display:block;position:relative;min-height:2px}
+.chart i:hover::after{content:attr(data-t);position:absolute;bottom:100%;left:50%;transform:translateX(-50%);background:var(--ink);color:#fff;font:12px sans-serif;padding:3px 6px;white-space:nowrap;font-style:normal}
+.two{display:grid;grid-template-columns:1fr 1fr;gap:18px}@media(max-width:800px){.two{grid-template-columns:1fr}}
+.panel{background:var(--white);border:1px solid var(--line);padding:14px 16px;margin-bottom:16px}
+.hb{display:flex;align-items:center;gap:8px;margin:6px 0;font-size:14px}.hb em{flex:0 0 190px;font-style:normal}.hb i{height:16px;background:var(--coral2);display:block}.hb s{text-decoration:none;color:var(--muted)}
+table{width:100%;border-collapse:collapse;background:var(--white);font-size:14px}
+th{text-align:left;font-size:11px;letter-spacing:1px;text-transform:uppercase;border-bottom:2px solid var(--ink);padding:8px}
+td{border-bottom:1px solid var(--line);padding:7px 8px}
+.n{text-align:right}
+.tag{display:inline-block;padding:2px 8px;border-radius:2px;font-size:12px;font-weight:700}
+.t-Vencido,.t-Vencida{background:#F8DCD3;color:var(--coral)}.t-Vence{background:#FBEBD0;color:var(--amber)}.t-Bajo{background:#FBEBD0;color:var(--amber)}.t-OK,.t-Al,.t-Pagada{background:#D6EBDD;color:var(--green)}
+input,select{font:inherit;font-size:15px;padding:8px 10px;border:1px solid var(--line);border-radius:3px;background:#fff}
+.form{display:grid;grid-template-columns:repeat(auto-fit,minmax(180px,1fr));gap:10px;align-items:end;margin-bottom:12px}
+.form label{display:flex;flex-direction:column;gap:4px;font-size:13px;color:var(--muted)}
+.bar{display:flex;gap:8px;flex-wrap:wrap;align-items:center;margin-bottom:12px}
+.msg{padding:10px 14px;margin-bottom:12px;border-radius:3px;font-weight:700}.msg.ok{background:#D6EBDD;color:var(--green)}.msg.err{background:#F8DCD3;color:var(--coral)}
+#login{max-width:420px;margin:40px auto}
+</style>
+</head>
+<body>
+<header>
+  <h1>Tablero comercial de la droguería</h1>
+  <nav id="nav" hidden>
+    <button class="on" data-tab="tablero">Tablero</button>
+    <button data-tab="inventario">Inventario</button>
+    <button data-tab="venta">Registrar venta</button>
+    <button data-tab="facturas">Facturas</button>
+  </nav>
+  <span class="mode" id="mode"></span>
+  <button class="btn" id="salir" hidden>Salir</button>
+</header>
+<main>
+<div id="login" class="panel">
+  <h2>Entrar</h2>
+  <div class="form" style="grid-template-columns:1fr">
+    <label>URL del proyecto Supabase<input id="url" placeholder="https://xxxx.supabase.co"></label>
+    <label>Llave pública (publishable o anon)<input id="key"></label>
+    <label>Correo<input id="mail" type="email"></label>
+    <label>Contraseña<input id="pass" type="password"></label>
+  </div>
+  <div class="bar"><button class="btn pri" id="entrar">Entrar con Supabase</button><button class="btn lite" id="demo">Ver con datos de ejemplo</button></div>
+  <div id="lmsg"></div>
+</div>
+
+<section id="tablero">
+  <h2>Últimos 30 días</h2>
+  <div class="kpi" id="kpis"></div>
+  <div class="panel"><b>Ventas por día</b><div class="chart" id="chart" style="margin:10px 0 0"></div></div>
+  <div class="two"><div class="panel"><b>Top productos</b><div id="top"></div></div><div class="panel"><b>Ventas por canal</b><div id="canal"></div></div></div>
+</section>
+
+<section id="inventario">
+  <h2>Inventario</h2>
+  <div class="kpi" id="kinv"></div>
+  <div class="bar"><select id="fAlerta"><option value="">Todas las alertas</option><option>Vencido</option><option>Vence pronto</option><option>Bajo mínimo</option><option>OK</option></select><input id="fq" placeholder="Buscar…"></div>
+  <table><thead><tr><th>Producto</th><th>Proveedor</th><th class="n">Stock</th><th class="n">Mínimo</th><th>Vence</th><th>Alerta</th><th class="n">Pedir (15 días)</th></tr></thead><tbody id="tinv"></tbody></table>
+</section>
+
+<section id="venta">
+  <h2>Registrar venta</h2>
+  <div id="vmsg"></div>
+  <div class="panel">
+    <div class="form">
+      <label>Producto<select id="vsku"></select></label>
+      <label>Cantidad<input id="vcant" type="number" min="1" value="1"></label>
+      <label>Canal<select id="vcanal"><option>Mostrador</option><option>WhatsApp</option><option>Domicilio</option></select></label>
+      <button class="btn pri" id="vadd">Registrar</button>
+    </div>
+    <p class="mode" style="color:var(--muted)" id="vinfo"></p>
+  </div>
+  <h2>Últimas ventas</h2>
+  <table><thead><tr><th>Fecha</th><th>Pedido</th><th>Producto</th><th class="n">Cant.</th><th class="n">Total</th><th>Canal</th></tr></thead><tbody id="tven"></tbody></table>
+</section>
+
+<section id="facturas">
+  <h2>Facturas de proveedores</h2>
+  <div class="kpi" id="kfac"></div>
+  <div id="fmsg"></div>
+  <div class="panel"><div class="form">
+    <label>Proveedor<input id="fprov"></label><label>Número<input id="fnum"></label>
+    <label>Fecha<input id="ffecha" type="date"></label><label>Vence el pago<input id="fvence" type="date"></label>
+    <label>Valor<input id="fvalor" type="number" min="1"></label><button class="btn pri" id="fadd">Agregar factura</button>
+  </div></div>
+  <table><thead><tr><th>Proveedor</th><th>Número</th><th>Vence</th><th class="n">Valor</th><th>Situación</th><th></th></tr></thead><tbody id="tfac"></tbody></table>
+</section>
+</main>
+<script>
+const $=s=>document.querySelector(s),$$=s=>[...document.querySelectorAll(s)];
+const money=n=>'$'+Math.round(+n||0).toLocaleString('es-CO');
+const S={get(k,d){try{return JSON.parse(localStorage.getItem(k))??d}catch(e){return d}},set(k,v){try{localStorage.setItem(k,JSON.stringify(v))}catch(e){}}};
+let sb=null,DEMO=false,P=[],V=[],F=[];
+const hoy=()=>{const d=new Date();d.setHours(0,0,0,0);return d};
+const fecha=s=>{const [y,m,d]=String(s).slice(0,10).split('-');return new Date(+y,m-1,+d)};
+const dias=s=>Math.round((fecha(s)-hoy())/864e5);
+const iso=d=>d.getFullYear()+'-'+String(d.getMonth()+1).padStart(2,'0')+'-'+String(d.getDate()).padStart(2,'0');
+function parseCSV(t){t=t.replace(/^﻿/,'');const R=[];let r=[],f='',q=false;for(let i=0;i<t.length;i++){const c=t[i];if(q){if(c=='"'){if(t[i+1]=='"'){f+='"';i++}else q=false}else f+=c}else if(c=='"')q=true;else if(c==','){r.push(f);f=''}else if(c=='\n'||c=='\r'){if(c=='\r'&&t[i+1]=='\n')i++;r.push(f);f='';if(r.some(x=>x.trim()))R.push(r);r=[]}else f+=c}r.push(f);if(r.some(x=>x.trim()))R.push(r);const h=R.shift();return R.map(x=>Object.fromEntries(h.map((k,i)=>[k,x[i]??''])))}
+/* ---------- carga ---------- */
+async function todas(tabla,orden){let out=[],i=0;while(true){const {data,error}=await sb.from(tabla).select('*').order(orden).range(i,i+999);if(error)throw error;out=out.concat(data);if(data.length<1000)break;i+=1000}return out}
+async function cargar(){
+  if(DEMO){if(!P.length){const [a,b,c]=await Promise.all(['productos.csv','ventas.csv','facturas_proveedor.csv'].map(f=>fetch('supa/'+f).then(r=>r.text())));P=parseCSV(a);V=parseCSV(b).map((v,i)=>({...v,id:i+1,total:v.cantidad*v.precio_unitario}));F=parseCSV(c).map((f,i)=>({...f,id:i+1}))}}
+  else{[P,V,F]=await Promise.all([todas('productos','sku'),todas('ventas','id'),todas('facturas_proveedor','vence_pago')])}
+  pintar();
+}
+/* ---------- cálculos (iguales a las vistas de la parte 2) ---------- */
+const enVentana=v=>dias(v.fecha)>-30;
+function pintar(){
+  const pm=Object.fromEntries(P.map(p=>[p.sku,p]));const W=V.filter(enVentana);
+  const ventas=W.reduce((s,v)=>s+ +v.total,0),ped=new Set(W.map(v=>v.pedido)).size,uni=W.reduce((s,v)=>s+ +v.cantidad,0);
+  const margen=W.reduce((s,v)=>s+ +v.total- v.cantidad*(pm[v.sku]?.costo||0),0);
+  $('#kpis').innerHTML=[['Ventas',money(ventas)],['Pedidos',ped.toLocaleString('es-CO')],['Ticket promedio',money(ped?ventas/ped:0)],['Unidades',uni.toLocaleString('es-CO')],['Margen bruto',money(margen)],['Margen %',(ventas?(100*margen/ventas).toFixed(1):0)+' %']].map(([a,b])=>`<div><span>${a}</span><b>${b}</b></div>`).join('');
+  const dia={};W.forEach(v=>dia[v.fecha]=(dia[v.fecha]||0)+ +v.total);const ks=Object.keys(dia).sort(),mx=Math.max(1,...Object.values(dia));
+  $('#chart').innerHTML=ks.map(k=>`<i style="height:${dia[k]/mx*100}%" data-t="${k}: ${money(dia[k])}"></i>`).join('');
+  const agg=(f)=>{const o={};W.forEach(v=>{const k=f(v);o[k]=(o[k]||0)+ +v.total});return Object.entries(o).sort((a,b)=>b[1]-a[1])};
+  const bars=a=>{const m=a[0]?.[1]||1;return a.map(([k,v])=>`<div class="hb"><em>${k}</em><i style="width:${v/m*45}%"></i><s>${money(v)}</s></div>`).join('')};
+  $('#top').innerHTML=bars(agg(v=>pm[v.sku]?.nombre||v.sku).slice(0,10));$('#canal').innerHTML=bars(agg(v=>v.canal));
+  // inventario
+  const rot={};W.forEach(v=>rot[v.sku]=(rot[v.sku]||0)+ +v.cantidad);
+  P.forEach(p=>{p.alerta=p.vence&&dias(p.vence)<0?'Vencido':p.vence&&dias(p.vence)<=60?'Vence pronto':+p.stock<= +p.stock_minimo?'Bajo mínimo':'OK';p.sugerido=Math.max(Math.ceil((rot[p.sku]||0)/30*15)- +p.stock,0)});
+  const cnt=a=>P.filter(p=>p.alerta==a).length;
+  $('#kinv').innerHTML=[['Valor del inventario',money(P.reduce((s,p)=>s+p.stock*p.costo,0))],['Vencidos',cnt('Vencido')],['Vencen en 60 días',cnt('Vence pronto')],['Bajo mínimo',cnt('Bajo mínimo')]].map(([a,b])=>`<div><span>${a}</span><b>${b}</b></div>`).join('');
+  const fa=$('#fAlerta').value,q=$('#fq').value.toLowerCase(),ord={'Vencido':0,'Vence pronto':1,'Bajo mínimo':2,'OK':3};
+  $('#tinv').innerHTML=P.filter(p=>(!fa||p.alerta==fa)&&(!q||p.nombre.toLowerCase().includes(q))).sort((a,b)=>ord[a.alerta]-ord[b.alerta]).map(p=>`<tr><td>${p.nombre}<br><span class="mode" style="color:var(--muted)">${p.sku}${p.lote?' · Lote '+p.lote:''}</span></td><td>${p.proveedor||''}</td><td class="n">${p.stock}</td><td class="n">${p.stock_minimo}</td><td>${p.vence||'—'}</td><td><span class="tag t-${p.alerta.split(' ')[0]}">${p.alerta}</span></td><td class="n">${p.sugerido||''}</td></tr>`).join('');
+  // ventas
+  $('#vsku').innerHTML=P.slice().sort((a,b)=>a.nombre.localeCompare(b.nombre)).map(p=>`<option value="${p.sku}">${p.nombre} · stock ${p.stock}</option>`).join('');
+  $('#tven').innerHTML=V.slice().sort((a,b)=>b.id-a.id).slice(0,15).map(v=>`<tr><td>${v.fecha}</td><td>${v.pedido}</td><td>${pm[v.sku]?.nombre||v.sku}</td><td class="n">${v.cantidad}</td><td class="n">${money(v.total)}</td><td>${v.canal}</td></tr>`).join('');
+  // facturas
+  F.forEach(f=>f.situacion=f.estado=='Pagada'?'Pagada':dias(f.vence_pago)<0?'Vencida':dias(f.vence_pago)<=7?'Vence esta semana':'Al día');
+  const suma=s=>F.filter(f=>f.situacion==s).reduce((a,f)=>a+ +f.valor,0);
+  $('#kfac').innerHTML=[['Por pagar',money(F.filter(f=>f.estado!='Pagada').reduce((a,f)=>a+ +f.valor,0))],['Vencidas',money(suma('Vencida'))],['Vencen esta semana',money(suma('Vence esta semana'))],['Al día',money(suma('Al día'))]].map(([a,b])=>`<div><span>${a}</span><b>${b}</b></div>`).join('');
+  const of={'Vencida':0,'Vence esta semana':1,'Al día':2,'Pagada':3};
+  $('#tfac').innerHTML=F.slice().sort((a,b)=>of[a.situacion]-of[b.situacion]||a.vence_pago.localeCompare(b.vence_pago)).map(f=>`<tr><td>${f.proveedor}</td><td>${f.numero}</td><td>${f.vence_pago}</td><td class="n">${money(f.valor)}</td><td><span class="tag t-${f.situacion.split(' ')[0]}">${f.situacion}</span></td><td>${f.estado!='Pagada'?`<button class="btn ok" data-pagar="${f.id}">Marcar pagada</button>`:f.pagada_el||''}</td></tr>`).join('');
+  $$('[data-pagar]').forEach(b=>b.onclick=()=>pagar(+b.dataset.pagar));
+}
+['#fAlerta','#fq'].forEach(s=>$(s).addEventListener('input',pintar));
+const aviso=(id,t,ok)=>{$(id).innerHTML=`<div class="msg ${ok?'ok':'err'}">${t}</div>`;setTimeout(()=>$(id).innerHTML='',6000)};
+/* ---------- escribir ---------- */
+$('#vadd').onclick=async()=>{
+  const sku=$('#vsku').value,cant=+$('#vcant').value,p=P.find(x=>x.sku==sku);if(!(cant>0))return aviso('#vmsg','Escribe una cantidad válida.');
+  if(cant>p.stock)return aviso('#vmsg',`Solo hay ${p.stock} unidades de ${p.nombre}.`);
+  const fila={fecha:iso(new Date()),pedido:'V'+Date.now().toString().slice(-6),sku,cantidad:cant,precio_unitario:+p.precio_venta,canal:$('#vcanal').value};
+  const antes=+p.stock;
+  if(DEMO){V.push({...fila,id:V.length+1,total:cant*p.precio_venta});p.stock=antes-cant}
+  else{const {error}=await sb.from('ventas').insert(fila);if(error)return aviso('#vmsg','No se pudo registrar: '+error.message);await cargar()}
+  const ahora=P.find(x=>x.sku==sku).stock;pintar();
+  aviso('#vmsg',`Venta registrada. Stock de ${p.nombre}: ${antes} → ${ahora}${DEMO?'':' (lo descontó la base de datos sola)'}.`,true);
+};
+$('#fadd').onclick=async()=>{
+  const f={proveedor:$('#fprov').value.trim(),numero:$('#fnum').value.trim(),fecha:$('#ffecha').value,vence_pago:$('#fvence').value,valor:+$('#fvalor').value};
+  if(!f.proveedor||!f.numero||!f.fecha||!f.vence_pago||!(f.valor>0))return aviso('#fmsg','Completa todos los campos.');
+  if(DEMO)F.push({...f,id:F.length+1,estado:'Pendiente',pagada_el:''});else{const {error}=await sb.from('facturas_proveedor').insert(f);if(error)return aviso('#fmsg','No se pudo guardar: '+error.message);await cargar()}
+  pintar();aviso('#fmsg','Factura agregada.',true);
+};
+async function pagar(id){
+  const d=iso(new Date());if(DEMO){const f=F.find(x=>x.id==id);f.estado='Pagada';f.pagada_el=d}
+  else{const {error}=await sb.from('facturas_proveedor').update({estado:'Pagada',pagada_el:d}).eq('id',id);if(error)return aviso('#fmsg','No se pudo actualizar: '+error.message);await cargar()}
+  pintar();aviso('#fmsg','Factura marcada como pagada.',true);
+}
+/* ---------- sesión ---------- */
+function entrarUI(){$('#login').hidden=true;$('#nav').hidden=false;$('#salir').hidden=false;$('#mode').textContent=DEMO?'Modo ejemplo (no guarda)':'Conectado a Supabase';tab('tablero')}
+function tab(id){$$('nav button').forEach(b=>b.classList.toggle('on',b.dataset.tab==id));$$('section').forEach(s=>s.classList.toggle('on',s.id==id))}
+$$('nav button').forEach(b=>b.onclick=()=>tab(b.dataset.tab));
+const cfg=S.get('sb_cfg',{});$('#url').value=cfg.url||'';$('#key').value=cfg.key||'';
+$('#entrar').onclick=async()=>{
+  const url=$('#url').value.trim(),key=$('#key').value.trim();if(!url||!key)return aviso('#lmsg','Escribe la URL y la llave pública.');
+  if(/^sb_secret_|service_role/.test(key))return aviso('#lmsg','Esa es una llave secreta. Nunca la pongas en una página: usa la publishable o anon.');
+  try{sb=supabase.createClient(url,key);const {error}=await sb.auth.signInWithPassword({email:$('#mail').value.trim(),password:$('#pass').value});if(error)throw error;
+    S.set('sb_cfg',{url,key});DEMO=false;await cargar();entrarUI()}catch(e){aviso('#lmsg','No pude entrar: '+(e.message||e))}
+};
+$('#demo').onclick=async()=>{DEMO=true;try{await cargar();entrarUI()}catch(e){aviso('#lmsg','No pude cargar los datos de ejemplo.')}};
+$('#salir').onclick=async()=>{if(sb)await sb.auth.signOut();location.reload()};
+</script>
+</body>
+</html>

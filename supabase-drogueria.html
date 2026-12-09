@@ -1,0 +1,694 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Construye el software de tu droguería · Supabase + ChatGPT</title>
+<style>
+:root{
+  --ink:#16161D; --paper:#F6F5F1; --white:#FFFFFC; --line:#DEDBD3;
+  --muted:#55555F; --coral:#C23A18; --coral2:#FF5C39; --green:#1F7A4D;
+  --serif:Cambria,"Cambria Math",Georgia,"Times New Roman",serif;
+  --sans:Calibri,Carlito,"Segoe UI",Arial,sans-serif;
+  --mono:Consolas,"Courier New",monospace;
+}
+*{box-sizing:border-box;margin:0;padding:0}
+html,body{height:100%;background:#0E0E12;overflow:hidden}
+body{font-family:var(--sans);color:var(--ink)}
+#stage{position:absolute;left:0;top:0;width:1600px;height:900px;transform-origin:0 0}
+.slide{position:absolute;inset:0;width:1600px;height:900px;background:var(--paper);padding:72px 96px 88px;display:none;flex-direction:column}
+.slide.on{display:flex}
+.slide.dark{background:var(--ink);color:var(--paper)}
+.slide.coral{background:var(--coral);color:#fff}
+
+/* type */
+h1{font:700 88px/1.04 var(--serif);letter-spacing:-.5px}
+h2{font:700 56px/1.08 var(--serif);margin-bottom:28px;letter-spacing:-.3px}
+h3{font:700 30px/1.2 var(--serif);margin-bottom:8px}
+p,li,td,th{font-size:25px;line-height:1.42}
+.lead{font-size:32px;line-height:1.38;max-width:1180px}
+.muted{color:var(--muted)}
+.dark .muted{color:#A9A9B4}
+.eyebrow{font:700 19px/1 var(--sans);letter-spacing:2.5px;text-transform:uppercase;color:var(--coral);margin-bottom:22px}
+.dark .eyebrow,.coral .eyebrow{color:var(--coral2)}
+.coral .eyebrow{color:#FFD9CE}
+b.c,.c{color:var(--coral)}
+.dark .c{color:var(--coral2)}
+.sp{flex:1}
+
+/* layout */
+.cols{display:grid;grid-template-columns:1.15fr 1fr;gap:64px;flex:1;min-height:0}
+.cols.even{grid-template-columns:1fr 1fr}
+.stack>*+*{margin-top:22px}
+
+/* blocks */
+.obj{border-top:2px solid var(--ink);padding-top:14px}
+.obj b{display:block;font:700 18px/1 var(--sans);letter-spacing:2px;text-transform:uppercase;margin-bottom:8px}
+.ex{background:var(--white);border-left:5px solid var(--coral);padding:20px 26px}
+.ex .lbl{font:700 17px/1 var(--sans);letter-spacing:2px;text-transform:uppercase;color:var(--coral);margin-bottom:10px}
+.ex p{font-size:24px}
+.say{font-family:var(--serif);font-style:italic}
+.do{background:var(--ink);color:var(--paper);padding:30px 34px;border-radius:4px;display:flex;flex-direction:column}
+.do .lbl{font:700 18px/1 var(--sans);letter-spacing:2.5px;text-transform:uppercase;color:var(--coral2);margin-bottom:18px;display:flex;justify-content:space-between}
+.do .lbl span{color:#A9A9B4;letter-spacing:1px}
+.do ol{padding-left:30px}
+.do li{font-size:24px;margin-bottom:12px}
+.do li b{color:#fff}
+.do .note{font-size:20px;color:#B9B9C4;border-top:1px solid #34343E;padding-top:12px;margin-top:auto}
+kbd{font:600 21px var(--sans);background:#2A2A33;border:1px solid #444;border-radius:3px;padding:0 7px;white-space:nowrap}
+.paper kbd,.slide:not(.dark) .stack kbd{background:#ECEAE4;border-color:#CFCBC1}
+
+table{width:100%;border-collapse:collapse}
+th{font:700 18px/1.2 var(--sans);letter-spacing:1.5px;text-transform:uppercase;text-align:left;padding:0 18px 12px 0;border-bottom:2px solid var(--ink)}
+td{padding:13px 18px 13px 0;border-bottom:1px solid var(--line);vertical-align:top;font-size:23px}
+td:first-child{font-weight:700;white-space:nowrap}
+.dark th{border-color:var(--paper)}
+.dark td{border-color:#34343E}
+td.n,th.n{text-align:right;white-space:nowrap}
+
+pre.code{font:18px/1.5 var(--mono);background:var(--white);border:1px solid var(--line);padding:20px 24px;white-space:pre-wrap;overflow:auto;flex:1;min-height:0}
+.copy{font:700 18px var(--sans);letter-spacing:1px;text-transform:uppercase;background:var(--coral);color:#fff;border:0;padding:12px 20px;border-radius:3px;cursor:pointer;align-self:flex-start}
+.copy.ok{background:var(--green)}
+.row{display:flex;gap:16px;align-items:center}
+
+.flow{display:flex;align-items:stretch;gap:0;margin:8px 0 28px}
+.flow .n{flex:1;border:2px solid var(--ink);padding:16px 16px;background:var(--white)}
+.flow .n b{font:700 24px/1.15 var(--serif);display:block;margin-bottom:6px}
+.flow .n p{font-size:19px;line-height:1.3;color:var(--muted)}
+.flow .n.k{background:var(--ink);color:var(--paper)}
+.flow .n.k p{color:#B9B9C4}
+.flow .a{width:34px;display:flex;align-items:center;justify-content:center;font:700 28px var(--serif);color:var(--coral)}
+
+.big{font:700 120px/1 var(--serif);color:var(--coral)}
+.num{font:700 64px/1 var(--serif);color:var(--coral);margin-bottom:10px}
+.grid3{display:grid;grid-template-columns:repeat(3,1fr);gap:40px}
+.grid3 > div{border-top:2px solid currentColor;padding-top:16px}
+.grid5{display:grid;grid-template-columns:repeat(5,1fr);gap:28px}
+.grid5 > div{border-top:2px solid var(--ink);padding-top:14px}
+.grid5 p{font-size:21px}
+
+.md{font:21px/1.5 var(--mono);background:var(--white);border:1px solid var(--line);padding:22px 26px;white-space:pre-wrap}
+.md .h{color:var(--coral);font-weight:700}
+
+.qr{background:#fff;padding:22px;width:330px}
+.qr svg{display:block;width:100%;height:auto}
+
+.verdict{font:700 18px/1 var(--sans);letter-spacing:1.5px;padding:5px 10px;border-radius:2px;display:inline-block;margin-bottom:8px}
+.v-no{background:#F8DCD3;color:var(--coral)}
+.v-ok{background:#D6EBDD;color:var(--green)}
+s{text-decoration-color:var(--coral);text-decoration-thickness:2px}
+
+.foot{position:absolute;left:96px;right:96px;bottom:30px;display:flex;justify-content:space-between;font:16px var(--sans);letter-spacing:1px;color:#8A8A93}
+.dark .foot{color:#6E6E78}
+.coral .foot{color:#FFD9CE}
+
+#nav{position:fixed;right:12px;top:10px;opacity:.35;display:flex;gap:6px;z-index:9}
+#nav button{background:rgba(255,255,255,.12);color:#fff;border:0;width:40px;height:34px;font-size:18px;border-radius:3px;cursor:pointer}
+#nav:hover{opacity:1}#nav button:hover{background:rgba(255,255,255,.25)}
+@media print{#nav{display:none}}
+</style>
+</head>
+<body>
+<div id="stage">
+<!-- 1 PORTADA -->
+<section class="slide dark">
+  <div class="cols" style="grid-template-columns:1fr 560px;gap:72px;align-items:center">
+    <div>
+      <p class="eyebrow">Taller práctico · 4 horas · ChatGPT + Supabase</p>
+      <h1 style="font-size:76px">Construye el software de tu droguería</h1>
+      <p class="lead" style="margin-top:26px">Una base de datos de verdad en Supabase y una aplicación hecha con ChatGPT: tablero de ventas, inventario con alertas y facturas de proveedores.</p>
+      <div style="margin-top:44px;border-top:2px solid #34343E;padding-top:24px">
+        <p style="font:700 34px/1.2 var(--serif)">Andrés Felipe Restrepo Henao</p>
+        <p style="font-size:24px;margin-top:8px">Director de Mercadeo Digital · Marca · Ecommerce · Performance · IA</p>
+      </div>
+    </div>
+    <div class="row" style="gap:36px;align-items:flex-start">
+      <div><div class="qr" style="width:260px;padding:16px"><svg  version="1.1" viewBox="0 0 39 39" xmlns="http://www.w3.org/2000/svg"><path d="M1,1H2V2H1zM2,1H3V2H2zM3,1H4V2H3zM4,1H5V2H4zM5,1H6V2H5zM6,1H7V2H6zM7,1H8V2H7zM9,1H10V2H9zM10,1H11V2H10zM13,1H14V2H13zM18,1H19V2H18zM19,1H20V2H19zM20,1H21V2H20zM21,1H22V2H21zM22,1H23V2H22zM23,1H24V2H23zM26,1H27V2H26zM27,1H28V2H27zM31,1H32V2H31zM32,1H33V2H32zM33,1H34V2H33zM34,1H35V2H34zM35,1H36V2H35zM36,1H37V2H36zM37,1H38V2H37zM1,2H2V3H1zM7,2H8V3H7zM9,2H10V3H9zM12,2H13V3H12zM13,2H14V3H13zM14,2H15V3H14zM15,2H16V3H15zM16,2H17V3H16zM20,2H21V3H20zM21,2H22V3H21zM22,2H23V3H22zM26,2H27V3H26zM27,2H28V3H27zM31,2H32V3H31zM37,2H38V3H37zM1,3H2V4H1zM3,3H4V4H3zM4,3H5V4H4zM5,3H6V4H5zM7,3H8V4H7zM9,3H10V4H9zM11,3H12V4H11zM14,3H15V4H14zM15,3H16V4H15zM20,3H21V4H20zM21,3H22V4H21zM22,3H23V4H22zM23,3H24V4H23zM26,3H27V4H26zM27,3H28V4H27zM29,3H30V4H29zM31,3H32V4H31zM33,3H34V4H33zM34,3H35V4H34zM35,3H36V4H35zM37,3H38V4H37zM1,4H2V5H1zM3,4H4V5H3zM4,4H5V5H4zM5,4H6V5H5zM7,4H8V5H7zM10,4H11V5H10zM11,4H12V5H11zM12,4H13V5H12zM13,4H14V5H13zM14,4H15V5H14zM16,4H17V5H16zM18,4H19V5H18zM20,4H21V5H20zM21,4H22V5H21zM22,4H23V5H22zM23,4H24V5H23zM25,4H26V5H25zM26,4H27V5H26zM29,4H30V5H29zM31,4H32V5H31zM33,4H34V5H33zM34,4H35V5H34zM35,4H36V5H35zM37,4H38V5H37zM1,5H2V6H1zM3,5H4V6H3zM4,5H5V6H4zM5,5H6V6H5zM7,5H8V6H7zM9,5H10V6H9zM10,5H11V6H10zM12,5H13V6H12zM14,5H15V6H14zM16,5H17V6H16zM20,5H21V6H20zM22,5H23V6H22zM27,5H28V6H27zM29,5H30V6H29zM31,5H32V6H31zM33,5H34V6H33zM34,5H35V6H34zM35,5H36V6H35zM37,5H38V6H37zM1,6H2V7H1zM7,6H8V7H7zM11,6H12V7H11zM12,6H13V7H12zM13,6H14V7H13zM15,6H16V7H15zM17,6H18V7H17zM21,6H22V7H21zM24,6H25V7H24zM31,6H32V7H31zM37,6H38V7H37zM1,7H2V8H1zM2,7H3V8H2zM3,7H4V8H3zM4,7H5V8H4zM5,7H6V8H5zM6,7H7V8H6zM7,7H8V8H7zM9,7H10V8H9zM11,7H12V8H11zM13,7H14V8H13zM15,7H16V8H15zM17,7H18V8H17zM19,7H20V8H19zM21,7H22V8H21zM23,7H24V8H23zM25,7H26V8H25zM27,7H28V8H27zM29,7H30V8H29zM31,7H32V8H31zM32,7H33V8H32zM33,7H34V8H33zM34,7H35V8H34zM35,7H36V8H35zM36,7H37V8H36zM37,7H38V8H37zM10,8H11V9H10zM12,8H13V9H12zM13,8H14V9H13zM14,8H15V9H14zM16,8H17V9H16zM18,8H19V9H18zM19,8H20V9H19zM20,8H21V9H20zM23,8H24V9H23zM26,8H27V9H26zM28,8H29V9H28zM1,9H2V10H1zM4,9H5V10H4zM5,9H6V10H5zM6,9H7V10H6zM7,9H8V10H7zM8,9H9V10H8zM9,9H10V10H9zM10,9H11V10H10zM11,9H12V10H11zM12,9H13V10H12zM13,9H14V10H13zM14,9H15V10H14zM27,9H28V10H27zM28,9H29V10H28zM29,9H30V10H29zM30,9H31V10H30zM33,9H34V10H33zM35,9H36V10H35zM36,9H37V10H36zM37,9H38V10H37zM1,10H2V11H1zM9,10H10V11H9zM11,10H12V11H11zM15,10H16V11H15zM17,10H18V11H17zM19,10H20V11H19zM20,10H21V11H20zM22,10H23V11H22zM24,10H25V11H24zM26,10H27V11H26zM28,10H29V11H28zM32,10H33V11H32zM33,10H34V11H33zM34,10H35V11H34zM35,10H36V11H35zM36,10H37V11H36zM1,11H2V12H1zM2,11H3V12H2zM3,11H4V12H3zM5,11H6V12H5zM7,11H8V12H7zM9,11H10V12H9zM12,11H13V12H12zM14,11H15V12H14zM15,11H16V12H15zM16,11H17V12H16zM17,11H18V12H17zM19,11H20V12H19zM23,11H24V12H23zM24,11H25V12H24zM26,11H27V12H26zM28,11H29V12H28zM29,11H30V12H29zM30,11H31V12H30zM31,11H32V12H31zM32,11H33V12H32zM33,11H34V12H33zM35,11H36V12H35zM37,11H38V12H37zM2,12H3V13H2zM3,12H4V13H3zM5,12H6V13H5zM6,12H7V13H6zM8,12H9V13H8zM10,12H11V13H10zM11,12H12V13H11zM13,12H14V13H13zM14,12H15V13H14zM17,12H18V13H17zM18,12H19V13H18zM19,12H20V13H19zM21,12H22V13H21zM23,12H24V13H23zM29,12H30V13H29zM33,12H34V13H33zM35,12H36V13H35zM36,12H37V13H36zM37,12H38V13H37zM1,13H2V14H1zM2,13H3V14H2zM3,13H4V14H3zM6,13H7V14H6zM7,13H8V14H7zM8,13H9V14H8zM10,13H11V14H10zM11,13H12V14H11zM14,13H15V14H14zM16,13H17V14H16zM19,13H20V14H19zM21,13H22V14H21zM24,13H25V14H24zM28,13H29V14H28zM31,13H32V14H31zM34,13H35V14H34zM37,13H38V14H37zM2,14H3V15H2zM5,14H6V15H5zM11,14H12V15H11zM13,14H14V15H13zM15,14H16V15H15zM16,14H17V15H16zM17,14H18V15H17zM19,14H20V15H19zM24,14H25V15H24zM26,14H27V15H26zM27,14H28V15H27zM28,14H29V15H28zM29,14H30V15H29zM33,14H34V15H33zM34,14H35V15H34zM1,15H2V16H1zM2,15H3V16H2zM7,15H8V16H7zM9,15H10V16H9zM12,15H13V16H12zM13,15H14V16H13zM15,15H16V16H15zM16,15H17V16H16zM19,15H20V16H19zM20,15H21V16H20zM21,15H22V16H21zM23,15H24V16H23zM25,15H26V16H25zM28,15H29V16H28zM31,15H32V16H31zM33,15H34V16H33zM34,15H35V16H34zM35,15H36V16H35zM36,15H37V16H36zM37,15H38V16H37zM1,16H2V17H1zM3,16H4V17H3zM4,16H5V17H4zM6,16H7V17H6zM9,16H10V17H9zM15,16H16V17H15zM23,16H24V17H23zM25,16H26V17H25zM30,16H31V17H30zM31,16H32V17H31zM32,16H33V17H32zM34,16H35V17H34zM35,16H36V17H35zM1,17H2V18H1zM3,17H4V18H3zM4,17H5V18H4zM7,17H8V18H7zM11,17H12V18H11zM14,17H15V18H14zM15,17H16V18H15zM16,17H17V18H16zM18,17H19V18H18zM19,17H20V18H19zM21,17H22V18H21zM23,17H24V18H23zM25,17H26V18H25zM26,17H27V18H26zM28,17H29V18H28zM30,17H31V18H30zM31,17H32V18H31zM35,17H36V18H35zM3,18H4V19H3zM5,18H6V19H5zM8,18H9V19H8zM9,18H10V19H9zM10,18H11V19H10zM11,18H12V19H11zM12,18H13V19H12zM13,18H14V19H13zM15,18H16V19H15zM20,18H21V19H20zM21,18H22V19H21zM22,18H23V19H22zM23,18H24V19H23zM26,18H27V19H26zM28,18H29V19H28zM30,18H31V19H30zM32,18H33V19H32zM34,18H35V19H34zM1,19H2V20H1zM7,19H8V20H7zM9,19H10V20H9zM17,19H18V20H17zM18,19H19V20H18zM20,19H21V20H20zM21,19H22V20H21zM22,19H23V20H22zM23,19H24V20H23zM24,19H25V20H24zM28,19H29V20H28zM29,19H30V20H29zM30,19H31V20H30zM31,19H32V20H31zM33,19H34V20H33zM35,19H36V20H35zM37,19H38V20H37zM3,20H4V21H3zM4,20H5V21H4zM5,20H6V21H5zM8,20H9V21H8zM14,20H15V21H14zM16,20H17V21H16zM17,20H18V21H17zM20,20H21V21H20zM23,20H24V21H23zM24,20H25V21H24zM26,20H27V21H26zM30,20H31V21H30zM31,20H32V21H31zM34,20H35V21H34zM37,20H38V21H37zM1,21H2V22H1zM4,21H5V22H4zM5,21H6V22H5zM6,21H7V22H6zM7,21H8V22H7zM10,21H11V22H10zM11,21H12V22H11zM12,21H13V22H12zM13,21H14V22H13zM15,21H16V22H15zM17,21H18V22H17zM18,21H19V22H18zM20,21H21V22H20zM21,21H22V22H21zM24,21H25V22H24zM25,21H26V22H25zM28,21H29V22H28zM30,21H31V22H30zM31,21H32V22H31zM32,21H33V22H32zM33,21H34V22H33zM34,21H35V22H34zM1,22H2V23H1zM2,22H3V23H2zM6,22H7V23H6zM11,22H12V23H11zM12,22H13V23H12zM14,22H15V23H14zM15,22H16V23H15zM16,22H17V23H16zM18,22H19V23H18zM19,22H20V23H19zM20,22H21V23H20zM22,22H23V23H22zM23,22H24V23H23zM24,22H25V23H24zM27,22H28V23H27zM28,22H29V23H28zM33,22H34V23H33zM35,22H36V23H35zM1,23H2V24H1zM3,23H4V24H3zM5,23H6V24H5zM6,23H7V24H6zM7,23H8V24H7zM8,23H9V24H8zM10,23H11V24H10zM11,23H12V24H11zM15,23H16V24H15zM16,23H17V24H16zM17,23H18V24H17zM22,23H23V24H22zM24,23H25V24H24zM25,23H26V24H25zM28,23H29V24H28zM29,23H30V24H29zM32,23H33V24H32zM34,23H35V24H34zM37,23H38V24H37zM2,24H3V25H2zM3,24H4V25H3zM5,24H6V25H5zM8,24H9V25H8zM9,24H10V25H9zM10,24H11V25H10zM11,24H12V25H11zM14,24H15V25H14zM16,24H17V25H16zM17,24H18V25H17zM19,24H20V25H19zM20,24H21V25H20zM24,24H25V25H24zM27,24H28V25H27zM28,24H29V25H28zM32,24H33V25H32zM33,24H34V25H33zM34,24H35V25H34zM35,24H36V25H35zM37,24H38V25H37zM1,25H2V26H1zM3,25H4V26H3zM4,25H5V26H4zM6,25H7V26H6zM7,25H8V26H7zM9,25H10V26H9zM10,25H11V26H10zM11,25H12V26H11zM12,25H13V26H12zM14,25H15V26H14zM18,25H19V26H18zM20,25H21V26H20zM24,25H25V26H24zM25,25H26V26H25zM27,25H28V26H27zM28,25H29V26H28zM31,25H32V26H31zM32,25H33V26H32zM36,25H37V26H36zM1,26H2V27H1zM2,26H3V27H2zM3,26H4V27H3zM4,26H5V27H4zM5,26H6V27H5zM8,26H9V27H8zM9,26H10V27H9zM10,26H11V27H10zM11,26H12V27H11zM13,26H14V27H13zM14,26H15V27H14zM18,26H19V27H18zM19,26H20V27H19zM22,26H23V27H22zM24,26H25V27H24zM27,26H28V27H27zM28,26H29V27H28zM29,26H30V27H29zM30,26H31V27H30zM32,26H33V27H32zM33,26H34V27H33zM1,27H2V28H1zM2,27H3V28H2zM3,27H4V28H3zM4,27H5V28H4zM5,27H6V28H5zM6,27H7V28H6zM7,27H8V28H7zM10,27H11V28H10zM11,27H12V28H11zM13,27H14V28H13zM16,27H17V28H16zM20,27H21V28H20zM25,27H26V28H25zM27,27H28V28H27zM28,27H29V28H28zM30,27H31V28H30zM32,27H33V28H32zM33,27H34V28H33zM36,27H37V28H36zM37,27H38V28H37zM1,28H2V29H1zM3,28H4V29H3zM4,28H5V29H4zM5,28H6V29H5zM6,28H7V29H6zM8,28H9V29H8zM10,28H11V29H10zM12,28H13V29H12zM13,28H14V29H13zM14,28H15V29H14zM15,28H16V29H15zM17,28H18V29H17zM21,28H22V29H21zM24,28H25V29H24zM25,28H26V29H25zM27,28H28V29H27zM32,28H33V29H32zM34,28H35V29H34zM35,28H36V29H35zM37,28H38V29H37zM1,29H2V30H1zM3,29H4V30H3zM4,29H5V30H4zM5,29H6V30H5zM7,29H8V30H7zM8,29H9V30H8zM9,29H10V30H9zM10,29H11V30H10zM15,29H16V30H15zM16,29H17V30H16zM20,29H21V30H20zM24,29H25V30H24zM26,29H27V30H26zM28,29H29V30H28zM29,29H30V30H29zM30,29H31V30H30zM31,29H32V30H31zM32,29H33V30H32zM33,29H34V30H33zM34,29H35V30H34zM35,29H36V30H35zM9,30H10V31H9zM11,30H12V31H11zM13,30H14V31H13zM16,30H17V31H16zM18,30H19V31H18zM19,30H20V31H19zM20,30H21V31H20zM21,30H22V31H21zM23,30H24V31H23zM26,30H27V31H26zM29,30H30V31H29zM33,30H34V31H33zM35,30H36V31H35zM36,30H37V31H36zM1,31H2V32H1zM2,31H3V32H2zM3,31H4V32H3zM4,31H5V32H4zM5,31H6V32H5zM6,31H7V32H6zM7,31H8V32H7zM9,31H10V32H9zM12,31H13V32H12zM13,31H14V32H13zM14,31H15V32H14zM15,31H16V32H15zM16,31H17V32H16zM17,31H18V32H17zM18,31H19V32H18zM19,31H20V32H19zM20,31H21V32H20zM22,31H23V32H22zM23,31H24V32H23zM24,31H25V32H24zM26,31H27V32H26zM29,31H30V32H29zM31,31H32V32H31zM33,31H34V32H33zM37,31H38V32H37zM1,32H2V33H1zM7,32H8V33H7zM9,32H10V33H9zM10,32H11V33H10zM11,32H12V33H11zM13,32H14V33H13zM16,32H17V33H16zM20,32H21V33H20zM23,32H24V33H23zM25,32H26V33H25zM26,32H27V33H26zM28,32H29V33H28zM29,32H30V33H29zM33,32H34V33H33zM37,32H38V33H37zM1,33H2V34H1zM3,33H4V34H3zM4,33H5V34H4zM5,33H6V34H5zM7,33H8V34H7zM9,33H10V34H9zM11,33H12V34H11zM14,33H15V34H14zM16,33H17V34H16zM17,33H18V34H17zM19,33H20V34H19zM20,33H21V34H20zM23,33H24V34H23zM24,33H25V34H24zM27,33H28V34H27zM28,33H29V34H28zM29,33H30V34H29zM30,33H31V34H30zM31,33H32V34H31zM32,33H33V34H32zM33,33H34V34H33zM36,33H37V34H36zM37,33H38V34H37zM1,34H2V35H1zM3,34H4V35H3zM4,34H5V35H4zM5,34H6V35H5zM7,34H8V35H7zM9,34H10V35H9zM10,34H11V35H10zM12,34H13V35H12zM14,34H15V35H14zM20,34H21V35H20zM22,34H23V35H22zM23,34H24V35H23zM24,34H25V35H24zM27,34H28V35H27zM28,34H29V35H28zM30,34H31V35H30zM31,34H32V35H31zM34,34H35V35H34zM37,34H38V35H37zM1,35H2V36H1zM3,35H4V36H3zM4,35H5V36H4zM5,35H6V36H5zM7,35H8V36H7zM12,35H13V36H12zM13,35H14V36H13zM18,35H19V36H18zM19,35H20V36H19zM21,35H22V36H21zM23,35H24V36H23zM24,35H25V36H24zM25,35H26V36H25zM26,35H27V36H26zM29,35H30V36H29zM30,35H31V36H30zM33,35H34V36H33zM35,35H36V36H35zM37,35H38V36H37zM1,36H2V37H1zM7,36H8V37H7zM10,36H11V37H10zM11,36H12V37H11zM13,36H14V37H13zM14,36H15V37H14zM16,36H17V37H16zM18,36H19V37H18zM20,36H21V37H20zM21,36H22V37H21zM24,36H25V37H24zM27,36H28V37H27zM28,36H29V37H28zM30,36H31V37H30zM31,36H32V37H31zM33,36H34V37H33zM34,36H35V37H34zM35,36H36V37H35zM36,36H37V37H36zM37,36H38V37H37zM1,37H2V38H1zM2,37H3V38H2zM3,37H4V38H3zM4,37H5V38H4zM5,37H6V38H5zM6,37H7V38H6zM7,37H8V38H7zM9,37H10V38H9zM10,37H11V38H10zM11,37H12V38H11zM12,37H13V38H12zM13,37H14V38H13zM14,37H15V38H14zM15,37H16V38H15zM21,37H22V38H21zM24,37H25V38H24zM25,37H26V38H25zM29,37H30V38H29zM32,37H33V38H32zM34,37H35V38H34zM37,37H38V38H37z" id="qr-path" fill="#000000" fill-opacity="1" fill-rule="nonzero" stroke="none"/></svg></div><p style="font-size:21px;margin-top:12px"><b>Las diapositivas</b><br><span class="muted">Síguelas en tu celular.</span></p></div>
+      <div><div class="qr" style="width:260px;padding:16px"><svg  version="1.1" viewBox="0 0 27 27" xmlns="http://www.w3.org/2000/svg"><path d="M1,1H2V2H1zM2,1H3V2H2zM3,1H4V2H3zM4,1H5V2H4zM5,1H6V2H5zM6,1H7V2H6zM7,1H8V2H7zM9,1H10V2H9zM10,1H11V2H10zM11,1H12V2H11zM13,1H14V2H13zM14,1H15V2H14zM17,1H18V2H17zM19,1H20V2H19zM20,1H21V2H20zM21,1H22V2H21zM22,1H23V2H22zM23,1H24V2H23zM24,1H25V2H24zM25,1H26V2H25zM1,2H2V3H1zM7,2H8V3H7zM10,2H11V3H10zM11,2H12V3H11zM17,2H18V3H17zM19,2H20V3H19zM25,2H26V3H25zM1,3H2V4H1zM3,3H4V4H3zM4,3H5V4H4zM5,3H6V4H5zM7,3H8V4H7zM9,3H10V4H9zM11,3H12V4H11zM12,3H13V4H12zM14,3H15V4H14zM15,3H16V4H15zM17,3H18V4H17zM19,3H20V4H19zM21,3H22V4H21zM22,3H23V4H22zM23,3H24V4H23zM25,3H26V4H25zM1,4H2V5H1zM3,4H4V5H3zM4,4H5V5H4zM5,4H6V5H5zM7,4H8V5H7zM11,4H12V5H11zM13,4H14V5H13zM14,4H15V5H14zM17,4H18V5H17zM19,4H20V5H19zM21,4H22V5H21zM22,4H23V5H22zM23,4H24V5H23zM25,4H26V5H25zM1,5H2V6H1zM3,5H4V6H3zM4,5H5V6H4zM5,5H6V6H5zM7,5H8V6H7zM10,5H11V6H10zM11,5H12V6H11zM12,5H13V6H12zM13,5H14V6H13zM14,5H15V6H14zM17,5H18V6H17zM19,5H20V6H19zM21,5H22V6H21zM22,5H23V6H22zM23,5H24V6H23zM25,5H26V6H25zM1,6H2V7H1zM7,6H8V7H7zM9,6H10V7H9zM14,6H15V7H14zM17,6H18V7H17zM19,6H20V7H19zM25,6H26V7H25zM1,7H2V8H1zM2,7H3V8H2zM3,7H4V8H3zM4,7H5V8H4zM5,7H6V8H5zM6,7H7V8H6zM7,7H8V8H7zM9,7H10V8H9zM11,7H12V8H11zM13,7H14V8H13zM15,7H16V8H15zM17,7H18V8H17zM19,7H20V8H19zM20,7H21V8H20zM21,7H22V8H21zM22,7H23V8H22zM23,7H24V8H23zM24,7H25V8H24zM25,7H26V8H25zM10,8H11V9H10zM11,8H12V9H11zM12,8H13V9H12zM13,8H14V9H13zM16,8H17V9H16zM17,8H18V9H17zM1,9H2V10H1zM3,9H4V10H3zM7,9H8V10H7zM8,9H9V10H8zM12,9H13V10H12zM13,9H14V10H13zM15,9H16V10H15zM16,9H17V10H16zM20,9H21V10H20zM23,9H24V10H23zM25,9H26V10H25zM4,10H5V11H4zM9,10H10V11H9zM12,10H13V11H12zM13,10H14V11H13zM15,10H16V11H15zM16,10H17V11H16zM19,10H20V11H19zM20,10H21V11H20zM22,10H23V11H22zM24,10H25V11H24zM25,10H26V11H25zM1,11H2V12H1zM2,11H3V12H2zM3,11H4V12H3zM4,11H5V12H4zM5,11H6V12H5zM6,11H7V12H6zM7,11H8V12H7zM8,11H9V12H8zM10,11H11V12H10zM11,11H12V12H11zM12,11H13V12H12zM15,11H16V12H15zM16,11H17V12H16zM18,11H19V12H18zM19,11H20V12H19zM22,11H23V12H22zM23,11H24V12H23zM25,11H26V12H25zM1,12H2V13H1zM5,12H6V13H5zM6,12H7V13H6zM8,12H9V13H8zM13,12H14V13H13zM17,12H18V13H17zM18,12H19V13H18zM20,12H21V13H20zM22,12H23V13H22zM1,13H2V14H1zM2,13H3V14H2zM4,13H5V14H4zM5,13H6V14H5zM7,13H8V14H7zM9,13H10V14H9zM11,13H12V14H11zM12,13H13V14H12zM13,13H14V14H13zM15,13H16V14H15zM16,13H17V14H16zM18,13H19V14H18zM19,13H20V14H19zM25,13H26V14H25zM2,14H3V15H2zM3,14H4V15H3zM6,14H7V15H6zM8,14H9V15H8zM10,14H11V15H10zM11,14H12V15H11zM15,14H16V15H15zM16,14H17V15H16zM19,14H20V15H19zM20,14H21V15H20zM24,14H25V15H24zM25,14H26V15H25zM1,15H2V16H1zM2,15H3V16H2zM6,15H7V16H6zM7,15H8V16H7zM8,15H9V16H8zM10,15H11V16H10zM11,15H12V16H11zM12,15H13V16H12zM14,15H15V16H14zM16,15H17V16H16zM22,15H23V16H22zM23,15H24V16H23zM25,15H26V16H25zM3,16H4V17H3zM4,16H5V17H4zM10,16H11V17H10zM11,16H12V17H11zM12,16H13V17H12zM13,16H14V17H13zM16,16H17V17H16zM17,16H18V17H17zM19,16H20V17H19zM20,16H21V17H20zM21,16H22V17H21zM22,16H23V17H22zM1,17H2V18H1zM2,17H3V18H2zM4,17H5V18H4zM6,17H7V18H6zM7,17H8V18H7zM8,17H9V18H8zM11,17H12V18H11zM12,17H13V18H12zM15,17H16V18H15zM17,17H18V18H17zM18,17H19V18H18zM19,17H20V18H19zM20,17H21V18H20zM21,17H22V18H21zM24,17H25V18H24zM9,18H10V19H9zM10,18H11V19H10zM11,18H12V19H11zM12,18H13V19H12zM14,18H15V19H14zM15,18H16V19H15zM17,18H18V19H17zM21,18H22V19H21zM25,18H26V19H25zM1,19H2V20H1zM2,19H3V20H2zM3,19H4V20H3zM4,19H5V20H4zM5,19H6V20H5zM6,19H7V20H6zM7,19H8V20H7zM9,19H10V20H9zM10,19H11V20H10zM11,19H12V20H11zM12,19H13V20H12zM13,19H14V20H13zM14,19H15V20H14zM15,19H16V20H15zM17,19H18V20H17zM19,19H20V20H19zM21,19H22V20H21zM25,19H26V20H25zM1,20H2V21H1zM7,20H8V21H7zM10,20H11V21H10zM13,20H14V21H13zM15,20H16V21H15zM17,20H18V21H17zM21,20H22V21H21zM25,20H26V21H25zM1,21H2V22H1zM3,21H4V22H3zM4,21H5V22H4zM5,21H6V22H5zM7,21H8V22H7zM10,21H11V22H10zM12,21H13V22H12zM15,21H16V22H15zM16,21H17V22H16zM17,21H18V22H17zM18,21H19V22H18zM19,21H20V22H19zM20,21H21V22H20zM21,21H22V22H21zM24,21H25V22H24zM1,22H2V23H1zM3,22H4V23H3zM4,22H5V23H4zM5,22H6V23H5zM7,22H8V23H7zM10,22H11V23H10zM11,22H12V23H11zM12,22H13V23H12zM15,22H16V23H15zM16,22H17V23H16zM18,22H19V23H18zM21,22H22V23H21zM23,22H24V23H23zM24,22H25V23H24zM1,23H2V24H1zM3,23H4V24H3zM4,23H5V24H4zM5,23H6V24H5zM7,23H8V24H7zM9,23H10V24H9zM10,23H11V24H10zM11,23H12V24H11zM12,23H13V24H12zM13,23H14V24H13zM14,23H15V24H14zM15,23H16V24H15zM17,23H18V24H17zM18,23H19V24H18zM20,23H21V24H20zM21,23H22V24H21zM22,23H23V24H22zM24,23H25V24H24zM25,23H26V24H25zM1,24H2V25H1zM7,24H8V25H7zM10,24H11V25H10zM17,24H18V25H17zM18,24H19V25H18zM19,24H20V25H19zM20,24H21V25H20zM21,24H22V25H21zM1,25H2V26H1zM2,25H3V26H2zM3,25H4V26H3zM4,25H5V26H4zM5,25H6V26H5zM6,25H7V26H6zM7,25H8V26H7zM9,25H10V26H9zM10,25H11V26H10zM11,25H12V26H11zM15,25H16V26H15zM17,25H18V26H17zM19,25H20V26H19zM22,25H23V26H22zM25,25H26V26H25z" id="qr-path" fill="#000000" fill-opacity="1" fill-rule="nonzero" stroke="none"/></svg></div><p style="font-size:21px;margin-top:12px"><b>Escríbeme por WhatsApp</b><br><span class="muted">302 249 0847</span></p></div>
+    </div>
+  </div>
+</section>
+
+<!-- 2 LO QUE CONSTRUYES -->
+<section class="slide dark">
+  <p class="eyebrow">Lo que te llevas hoy</p>
+  <h2>Un microsoftware con tres módulos sobre una sola base de datos.</h2>
+  <div class="grid3" style="margin-top:14px">
+    <div><p class="num">1</p><h3>Tablero comercial</h3><p class="muted">Ventas, pedidos, ticket promedio, margen, top de productos y ventas por canal de los últimos 30 días.</p></div>
+    <div><p class="num">2</p><h3>Inventario con alertas</h3><p class="muted">Vencidos, lo que vence en 60 días, lo que está bajo el mínimo y cuánto pedir para 15 días.</p></div>
+    <div><p class="num">3</p><h3>Facturas de proveedores</h3><p class="muted">Cuánto debes, qué está vencido, qué vence esta semana y marcar lo que ya pagaste.</p></div>
+  </div>
+  <div class="sp"></div>
+  <p class="muted">Cada venta que registres descuenta el inventario sola. Varias personas de tu equipo pueden usarlo al mismo tiempo, cada una con su usuario.</p>
+</section>
+
+<!-- 3 QUÉ ES SUPABASE -->
+<section class="slide dark">
+  <p class="eyebrow">La base de datos</p>
+  <h2>Supabase: un Excel con superpoderes que vive en internet.</h2>
+  <div class="cols even">
+    <div class="stack">
+      <div class="obj"><b>Qué es</b><p>Un servicio que te da una base de datos real, usuarios con contraseña y seguridad, gratis para empezar. Es lo que usan muchas aplicaciones profesionales por dentro.</p></div>
+      <div class="obj"><b>Por qué no un Excel</b><p>En un Excel cualquiera borra una fórmula, dos personas no pueden escribir a la vez y nadie controla quién ve qué. La base de datos valida, calcula y protege.</p></div>
+    </div>
+    <div class="ex" style="align-self:start;background:#22222B"><p class="lbl">El reparto del trabajo</p><p style="color:var(--paper)"><b>Supabase</b> guarda los datos, descuenta el stock y calcula los indicadores.<br><b>ChatGPT</b> escribe la aplicación que los muestra.<br><b>Tú</b> decides qué medir y revisas que los números cuadren.</p></div>
+  </div>
+</section>
+
+<!-- 4 TRES PALABRAS -->
+<section class="slide dark">
+  <p class="eyebrow">Tres palabras que vas a usar hoy</p>
+  <h2>Tabla, vista y disparador.</h2>
+  <div class="grid3" style="margin-top:14px">
+    <div><h3>Tabla</h3><p class="muted">Donde se guardan los datos, como una hoja de Excel con columnas fijas.</p><p style="margin-top:12px;font-size:20px">productos, ventas, facturas_proveedor.</p></div>
+    <div><h3>Vista</h3><p class="muted">Un cálculo guardado que siempre está al día. La app solo la lee.</p><p style="margin-top:12px;font-size:20px">v_kpis_30d: ventas, ticket y margen de los últimos 30 días.</p></div>
+    <div><h3>Disparador</h3><p class="muted">Una regla que actúa sola cuando pasa algo en una tabla.</p><p style="margin-top:12px;font-size:20px">Cada venta nueva descuenta el stock del producto.</p></div>
+  </div>
+  <div class="sp"></div>
+  <p class="muted">La regla de oro: <b>la base de datos calcula, la aplicación muestra</b>. Así los números son los mismos en cualquier pantalla.</p>
+</section>
+
+<!-- 5 CREAR PROYECTO -->
+<section class="slide">
+  <p class="eyebrow">Ahora tú · Paso 1</p>
+  <h2>Crea tu proyecto en Supabase.</h2>
+  <div class="cols">
+    <div class="do">
+      <p class="lbl">Paso a paso <span>10 min</span></p>
+      <ol>
+        <li>Entra a <b>supabase.com</b> y crea tu cuenta (con GitHub o con tu correo).</li>
+        <li>Toca <kbd>New project</kbd>.</li>
+        <li>Nombre: <b>drogueria</b>. Crea una contraseña de base de datos y <b>guárdala</b>.</li>
+        <li>Región: <b>South America (São Paulo)</b>, la más cercana.</li>
+        <li>Toca <kbd>Create new project</kbd> y espera unos 2 minutos.</li>
+      </ol>
+    </div>
+    <div class="stack">
+      <div class="ex"><p class="lbl">El plan gratuito</p><p>Alcanza de sobra para una droguería: incluye la base de datos, los usuarios y la seguridad. Si el proyecto no se usa en una semana, Supabase lo pausa; lo reactivas con un clic.</p></div>
+      <p class="note">Los nombres de los menús pueden variar un poco. Si no encuentras algo, búscalo en el menú lateral izquierdo.</p>
+    </div>
+  </div>
+</section>
+
+<!-- 6 PARTE 1 -->
+<section class="slide">
+  <p class="eyebrow">Ahora tú · Paso 2</p>
+  <h2>Crea las tres tablas.</h2>
+  <div class="cols">
+    <div class="do">
+      <p class="lbl">Paso a paso <span>10 min</span></p>
+      <ol>
+        <li>Menú lateral → <kbd>SQL Editor</kbd> → <kbd>New query</kbd>.</li>
+        <li>Toca el botón de abajo para copiar la <b>parte 1</b> y pégala.</li>
+        <li>Toca <kbd>Run</kbd>. Si Supabase pregunta por la seguridad (RLS), cualquier opción sirve: la activamos en el paso 4.</li>
+        <li>Abre <kbd>Table Editor</kbd>: deben aparecer <b>productos</b>, <b>ventas</b> y <b>facturas_proveedor</b>.</li>
+      </ol>
+      <button class="copy" data-copy="sql1" style="margin-top:14px">Copiar la parte 1</button>
+    </div>
+    <div class="stack">
+      <div class="ex"><p class="lbl">Qué crea</p><p><b>productos:</b> SKU, nombre, tipo, precio, costo, stock, mínimo, lote, vencimiento y proveedor.<br><b>ventas:</b> fecha, pedido, producto, cantidad, precio y canal. El total se calcula solo.<br><b>facturas_proveedor:</b> proveedor, número, fechas, valor y estado.</p></div>
+      <p class="note">¿Quieres entender cada línea? Pégala en ChatGPT y pídele: “Explícame este SQL como si yo no supiera programar”.</p>
+    </div>
+  </div>
+<pre id="sql1" hidden>-- PARTE 1: las tablas de tu droguería
+create table productos (
+  sku           text primary key,
+  nombre        text not null,
+  categoria     text,
+  tipo          text not null check (tipo in (&#x27;Fórmula médica&#x27;,&#x27;Venta libre&#x27;,&#x27;Cosmético&#x27;,&#x27;Cuidado personal&#x27;,&#x27;Dispositivo médico&#x27;,&#x27;Suplemento&#x27;)),
+  precio_venta  numeric(12,0) not null check (precio_venta &gt;= 0),
+  costo         numeric(12,0) not null check (costo &gt;= 0),
+  stock         integer not null default 0,
+  stock_minimo  integer not null default 5,
+  lote          text,
+  vence         date,
+  proveedor     text
+);
+
+create table ventas (
+  id               bigint generated always as identity primary key,
+  fecha            date not null default current_date,
+  pedido           text not null,
+  sku              text not null references productos(sku),
+  cantidad         integer not null check (cantidad &gt; 0),
+  precio_unitario  numeric(12,0) not null check (precio_unitario &gt;= 0),
+  total            numeric(14,0) generated always as (cantidad * precio_unitario) stored,
+  canal            text not null default &#x27;Mostrador&#x27; check (canal in (&#x27;Mostrador&#x27;,&#x27;WhatsApp&#x27;,&#x27;Domicilio&#x27;))
+);
+
+create table facturas_proveedor (
+  id          bigint generated always as identity primary key,
+  proveedor   text not null,
+  numero      text not null,
+  fecha       date not null,
+  vence_pago  date not null,
+  valor       numeric(14,0) not null check (valor &gt; 0),
+  estado      text not null default &#x27;Pendiente&#x27; check (estado in (&#x27;Pendiente&#x27;,&#x27;Pagada&#x27;)),
+  pagada_el   date,
+  unique (proveedor, numero)
+);
+</pre>
+</section>
+
+<!-- 7 CARGAR DATOS -->
+<section class="slide">
+  <p class="eyebrow">Ahora tú · Paso 3</p>
+  <h2>Carga los datos de ejemplo.</h2>
+  <div class="cols">
+    <div class="do">
+      <p class="lbl">Paso a paso <span>15 min</span></p>
+      <ol>
+        <li>Descarga los 3 archivos de esta diapositiva.</li>
+        <li><kbd>Table Editor</kbd> → abre la tabla <b>productos</b>.</li>
+        <li><kbd>Insert</kbd> → <kbd>Import data from CSV</kbd> → elige <b>productos.csv</b> → <kbd>Import data</kbd>.</li>
+        <li>Repite con <b>ventas</b> y <b>facturas_proveedor</b>, <b>en ese orden</b>.</li>
+      </ol>
+    </div>
+    <div class="stack">
+      <div class="ex"><p class="lbl">Los archivos</p><p>
+        <a class="copy" download href="supa/productos.csv" style="display:inline-block;text-decoration:none;margin:4px 0">productos.csv</a>
+        <a class="copy" download href="supa/ventas.csv" style="display:inline-block;text-decoration:none;margin:4px 0">ventas.csv</a>
+        <a class="copy" download href="supa/facturas_proveedor.csv" style="display:inline-block;text-decoration:none;margin:4px 0">facturas_proveedor.csv</a></p>
+        <p style="margin-top:10px">32 productos, 929 líneas de venta de las últimas semanas y 12 facturas.</p></div>
+      <p class="note">El orden importa: una venta solo se puede guardar si su producto ya existe. Esa es otra regla que la base de datos cuida sola.</p>
+    </div>
+  </div>
+</section>
+
+<!-- 8 PARTE 2 -->
+<section class="slide">
+  <p class="eyebrow">Ahora tú · Paso 4</p>
+  <h2>Pon a trabajar tu base de datos.</h2>
+  <div class="cols">
+    <div class="do">
+      <p class="lbl">Paso a paso <span>10 min</span></p>
+      <ol>
+        <li><kbd>SQL Editor</kbd> → <kbd>New query</kbd>.</li>
+        <li>Copia la <b>parte 2</b>, pégala y toca <kbd>Run</kbd>.</li>
+        <li>Debe decir <b>Success</b>.</li>
+      </ol>
+      <button class="copy" data-copy="sql2" style="margin-top:14px">Copiar la parte 2</button>
+      <p class="note">La cargamos después de los datos a propósito: si el disparador existiera antes, las ventas antiguas habrían descontado el stock otra vez.</p>
+    </div>
+    <div class="stack">
+      <div class="ex"><p class="lbl">Lo que hace</p><p><b>1. El disparador:</b> cada venta nueva descuenta el stock.<br><b>2. Seis vistas:</b> indicadores de 30 días, ventas por día, top de productos, ventas por canal, alertas de inventario con pedido sugerido y facturas con su situación.<br><b>3. La seguridad:</b> solo quien inicia sesión puede leer o escribir.</p></div>
+    </div>
+  </div>
+<pre id="sql2" hidden>-- PARTE 2: tu base trabaja sola
+
+-- 1. Cada venta descuenta el stock automáticamente
+create or replace function descontar_stock() returns trigger
+language plpgsql security definer set search_path = public as $$
+begin
+  update productos set stock = stock - new.cantidad where sku = new.sku;
+  return new;
+end $$;
+
+create trigger venta_descuenta_stock
+after insert on ventas
+for each row execute function descontar_stock();
+
+-- 2. Indicadores de los últimos 30 días
+create view v_kpis_30d with (security_invoker = true) as
+select
+  coalesce(sum(v.total),0)                                        as ventas,
+  count(distinct v.pedido)                                        as pedidos,
+  round(coalesce(sum(v.total),0) / nullif(count(distinct v.pedido),0)) as ticket_promedio,
+  coalesce(sum(v.cantidad),0)                                     as unidades,
+  coalesce(sum(v.total - v.cantidad * p.costo),0)                 as margen_bruto,
+  round(100.0 * coalesce(sum(v.total - v.cantidad * p.costo),0) / nullif(sum(v.total),0), 1) as margen_pct
+from ventas v join productos p on p.sku = v.sku
+where v.fecha &gt; current_date - 30;
+
+create view v_ventas_dia with (security_invoker = true) as
+select fecha, sum(total) as ventas, count(distinct pedido) as pedidos
+from ventas where fecha &gt; current_date - 30
+group by fecha order by fecha;
+
+create view v_top_productos with (security_invoker = true) as
+select p.nombre, sum(v.cantidad) as unidades, sum(v.total) as ventas
+from ventas v join productos p on p.sku = v.sku
+where v.fecha &gt; current_date - 30
+group by p.nombre order by ventas desc limit 10;
+
+create view v_ventas_canal with (security_invoker = true) as
+select canal, sum(total) as ventas, count(distinct pedido) as pedidos
+from ventas where fecha &gt; current_date - 30
+group by canal order by ventas desc;
+
+-- 3. Alertas de inventario y pedido sugerido para 15 días
+create view v_alertas_inventario with (security_invoker = true) as
+with rot as (
+  select sku, sum(cantidad) / 30.0 as diaria
+  from ventas where fecha &gt; current_date - 30 group by sku
+)
+select p.sku, p.nombre, p.proveedor, p.stock, p.stock_minimo, p.lote, p.vence,
+  case
+    when p.vence is not null and p.vence &lt; current_date then &#x27;Vencido&#x27;
+    when p.vence is not null and p.vence &lt;= current_date + 60 then &#x27;Vence pronto&#x27;
+    when p.stock &lt;= p.stock_minimo then &#x27;Bajo mínimo&#x27;
+    else &#x27;OK&#x27;
+  end as alerta,
+  greatest(ceil(coalesce(r.diaria,0) * 15) - p.stock, 0)::int as sugerido_15_dias,
+  p.stock * p.costo as valor_inventario
+from productos p left join rot r on r.sku = p.sku;
+
+-- 4. Facturas de proveedores con su estado del día
+create view v_facturas with (security_invoker = true) as
+select f.*,
+  case
+    when f.estado = &#x27;Pagada&#x27; then &#x27;Pagada&#x27;
+    when f.vence_pago &lt; current_date then &#x27;Vencida&#x27;
+    when f.vence_pago &lt;= current_date + 7 then &#x27;Vence esta semana&#x27;
+    else &#x27;Al día&#x27;
+  end as situacion,
+  f.vence_pago - current_date as dias_para_vencer
+from facturas_proveedor f;
+
+-- 5. Seguridad: solo usuarios con sesión iniciada leen y escriben
+alter table productos          enable row level security;
+alter table ventas             enable row level security;
+alter table facturas_proveedor enable row level security;
+
+create policy &quot;equipo de la droguería&quot; on productos          for all to authenticated using (true) with check (true);
+create policy &quot;equipo de la droguería&quot; on ventas             for all to authenticated using (true) with check (true);
+create policy &quot;equipo de la droguería&quot; on facturas_proveedor for all to authenticated using (true) with check (true);
+</pre>
+</section>
+
+<!-- 9 COMPROBAR -->
+<section class="slide">
+  <p class="eyebrow">Ahora tú · Comprueba</p>
+  <h2>Pregúntale a tu base de datos.</h2>
+  <div class="cols">
+    <div class="stack">
+      <p>En el <kbd>SQL Editor</kbd>, en una consulta nueva, escribe esto y toca <kbd>Run</kbd>:</p>
+      <pre class="code" style="font-size:22px;flex:none">select * from v_kpis_30d;</pre>
+      <p class="note">Estos son los valores con los datos de ejemplo para el 9 o el 10 de diciembre. Si los haces otro día, cambian, porque la vista mira los últimos 30 días.</p>
+    </div>
+    <div class="do">
+      <p class="lbl">Lo que debe salir</p>
+      <ol>
+        <li>Ventas: <b>$23.816.300</b></li>
+        <li>Pedidos: <b>524</b> · Ticket promedio: <b>$45.451</b></li>
+        <li>Unidades: <b>1.160</b></li>
+        <li>Margen bruto: <b>$9.782.900</b> · <b>41,1 %</b></li>
+      </ol>
+      <p class="note">Prueba también: <code>select * from v_facturas;</code> y <code>select * from v_alertas_inventario where alerta &lt;&gt; 'OK';</code></p>
+    </div>
+  </div>
+</section>
+
+<!-- 10 USUARIO Y LLAVES -->
+<section class="slide">
+  <p class="eyebrow">Ahora tú · Paso 5</p>
+  <h2>Tu usuario y las llaves de la aplicación.</h2>
+  <div class="cols">
+    <div class="do">
+      <p class="lbl">Paso a paso <span>10 min</span></p>
+      <ol>
+        <li><kbd>Authentication</kbd> → <kbd>Users</kbd> → <kbd>Add user</kbd> → <kbd>Create new user</kbd>.</li>
+        <li>Tu correo y una contraseña. Marca <b>Auto Confirm User</b>.</li>
+        <li>Toca el botón <kbd>Connect</kbd> de arriba, o ve a <kbd>Project Settings</kbd> → <kbd>API Keys</kbd>.</li>
+        <li>Copia en un bloc de notas: la <b>Project URL</b> y la llave <b>publishable</b> (en proyectos antiguos se llama <b>anon public</b>).</li>
+      </ol>
+    </div>
+    <div class="stack">
+      <div class="ex" style="border-color:var(--coral)"><p class="lbl">Nunca uses la llave secreta</p><p>La llave <b>secret</b> o <b>service_role</b> abre todo sin contraseña. Nunca la pegues en ChatGPT ni en una página. La publishable sí puede ir en la aplicación: sin usuario y contraseña no deja ver nada, gracias a la seguridad del paso 4.</p></div>
+    </div>
+  </div>
+</section>
+
+<!-- 11 CHATGPT TABLERO -->
+<section class="slide">
+  <p class="eyebrow">Ahora tú · Paso 6</p>
+  <h2>ChatGPT construye el tablero.</h2>
+  <div class="cols" style="grid-template-columns:430px 1fr;gap:40px">
+    <div class="do">
+      <p class="lbl">Paso a paso <span>25 min</span></p>
+      <ol>
+        <li>Chat nuevo en ChatGPT → <kbd>+</kbd> o <kbd>Herramientas</kbd> → <kbd>Canvas</kbd>.</li>
+        <li>Pega el texto con tu URL y tu llave publishable.</li>
+        <li>Cuando aparezca el código, toca <kbd>Vista previa</kbd> y entra con tu usuario.</li>
+        <li>Compara con los números del paso anterior.</li>
+      </ol>
+      <p class="note">Si la vista previa no conecta, mira la siguiente diapositiva.</p>
+    </div>
+    <div style="display:flex;flex-direction:column;min-height:0">
+      <button class="copy" data-copy="p1" style="margin-bottom:12px">Copiar</button>
+<pre class="code" id="p1" style="font-size:15.5px">Crea una aplicación web en español, en un solo archivo HTML, para el tablero comercial de mi droguería, conectada a Supabase.
+
+Usa la librería oficial: &lt;script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"&gt;&lt;/script&gt;
+URL del proyecto: [pega tu Project URL]
+Llave pública: [pega tu llave publishable]
+
+1. Primero una pantalla para entrar con correo y contraseña (supabase.auth.signInWithPassword) y un botón Salir.
+2. Después, una pestaña "Tablero" que lea estas vistas:
+   - v_kpis_30d (ventas, pedidos, ticket_promedio, unidades, margen_bruto, margen_pct): 6 tarjetas arriba.
+   - v_ventas_dia (fecha, ventas, pedidos): gráfica de barras de ventas por día.
+   - v_top_productos (nombre, unidades, ventas): barras horizontales.
+   - v_ventas_canal (canal, ventas, pedidos): barras horizontales.
+3. Valores en pesos colombianos con puntos de miles.
+4. Si hay un error, muéstralo en pantalla en español.
+
+Diseño limpio y profesional, letra grande, que funcione en celular. No hagas cálculos en la aplicación: los números ya vienen listos de las vistas.</pre>
+    </div>
+  </div>
+</section>
+
+<!-- 12 SI NO CONECTA -->
+<section class="slide">
+  <p class="eyebrow">Ahora tú · Si la vista previa no conecta</p>
+  <h2>Ábrela en tu navegador o publícala.</h2>
+  <div class="cols">
+    <div class="do">
+      <p class="lbl">Opción A · En tu computador</p>
+      <ol>
+        <li>En Canvas, descarga o copia el código.</li>
+        <li>Pégalo en el Bloc de notas y guárdalo como <b>tablero.html</b>.</li>
+        <li>Haz doble clic en el archivo: se abre en Chrome y conecta con Supabase.</li>
+      </ol>
+      <p class="lbl" style="margin-top:20px">Opción B · Con enlace para tu equipo</p>
+      <ol>
+        <li>Pon el archivo en una carpeta y cámbiale el nombre a <b>index.html</b>.</li>
+        <li>Arrastra la carpeta a <b>app.netlify.com/drop</b>.</li>
+        <li>Crea la cuenta gratis para que el enlace no se borre.</li>
+      </ol>
+    </div>
+    <div class="stack">
+      <div class="ex"><p class="lbl">Si algo falla, dile a ChatGPT</p><p>“Abrí la aplicación y sale este error: [pégalo]. Corrígelo sin cambiar lo demás.”<br><br>“Entré, pero las tarjetas salen vacías. Revisa que estés leyendo la vista v_kpis_30d y que la sesión esté iniciada antes de consultar.”</p></div>
+    </div>
+  </div>
+</section>
+
+<!-- 13 INVENTARIO -->
+<section class="slide">
+  <p class="eyebrow">Ahora tú · Paso 7</p>
+  <h2>El módulo de inventario.</h2>
+  <div class="cols" style="grid-template-columns:430px 1fr;gap:40px">
+    <div class="do">
+      <p class="lbl">Paso a paso <span>20 min</span></p>
+      <ol>
+        <li>Pega el texto en el mismo chat.</li>
+        <li>Revisa: 1 vencido, 4 que vencen en 60 días y 6 bajo el mínimo.</li>
+        <li>Valor del inventario a costo: <b>$6.877.300</b>.</li>
+      </ol>
+    </div>
+    <div style="display:flex;flex-direction:column;min-height:0">
+      <button class="copy" data-copy="p2" style="margin-bottom:12px">Copiar</button>
+<pre class="code" id="p2" style="font-size:16px">Agrega una pestaña "Inventario" que lea la vista v_alertas_inventario, con las columnas: sku, nombre, proveedor, stock, stock_minimo, lote, vence, alerta, sugerido_15_dias, valor_inventario.
+
+1. Arriba, 4 tarjetas: valor total del inventario (suma de valor_inventario), cuántos están "Vencido", cuántos "Vence pronto" y cuántos "Bajo mínimo".
+2. Una tabla ordenada así: primero Vencido, luego Vence pronto, luego Bajo mínimo y al final OK.
+3. La alerta como etiqueta de color: rojo para Vencido, amarillo para Vence pronto y Bajo mínimo, verde para OK.
+4. Un filtro por alerta y un buscador por nombre.
+5. Un botón "Copiar pedido sugerido" que copie, agrupado por proveedor, los productos con sugerido_15_dias mayor a 0 y su cantidad.</pre>
+    </div>
+  </div>
+</section>
+
+<!-- 14 VENTAS -->
+<section class="slide">
+  <p class="eyebrow">Ahora tú · Paso 8</p>
+  <h2>Registrar ventas y ver el disparador en acción.</h2>
+  <div class="cols" style="grid-template-columns:430px 1fr;gap:40px">
+    <div class="do">
+      <p class="lbl">Paso a paso <span>20 min</span></p>
+      <ol>
+        <li>Pega el texto en el mismo chat.</li>
+        <li>Registra 2 unidades de <b>Acetaminofén 500 mg x 100</b>.</li>
+        <li>El stock debe bajar de <b>48 a 46</b> sin que la aplicación lo reste: lo hizo la base de datos.</li>
+        <li>Vuelve al Tablero: las ventas subieron.</li>
+      </ol>
+    </div>
+    <div style="display:flex;flex-direction:column;min-height:0">
+      <button class="copy" data-copy="p3" style="margin-bottom:12px">Copiar</button>
+<pre class="code" id="p3" style="font-size:16px">Agrega una pestaña "Registrar venta":
+
+1. Un selector de producto que lea la tabla productos (sku, nombre, precio_venta, stock), ordenado por nombre, mostrando el stock actual.
+2. Cantidad y canal (Mostrador, WhatsApp o Domicilio).
+3. Al tocar "Registrar", inserta una fila en la tabla ventas con: fecha de hoy, pedido (un código como V + hora), sku, cantidad, precio_unitario igual al precio_venta del producto y canal. No envíes las columnas id ni total: las calcula la base de datos.
+4. No dejes vender más de lo que hay en stock.
+5. No restes el stock en la aplicación: la base de datos lo hace sola. Después de guardar, vuelve a leer el producto y muestra "Stock: antes → ahora".
+6. Debajo, las últimas 15 ventas.</pre>
+    </div>
+  </div>
+</section>
+
+<!-- 15 FACTURAS -->
+<section class="slide">
+  <p class="eyebrow">Ahora tú · Paso 9</p>
+  <h2>Las facturas de tus proveedores.</h2>
+  <div class="cols" style="grid-template-columns:430px 1fr;gap:40px">
+    <div class="do">
+      <p class="lbl">Paso a paso <span>20 min</span></p>
+      <ol>
+        <li>Pega el texto en el mismo chat.</li>
+        <li>Revisa: por pagar <b>$24.360.000</b>, vencidas <b>$7.970.000</b>, vencen esta semana <b>$4.020.000</b>.</li>
+        <li>Marca una como pagada y mira cómo cambian los totales.</li>
+      </ol>
+    </div>
+    <div style="display:flex;flex-direction:column;min-height:0">
+      <button class="copy" data-copy="p4" style="margin-bottom:12px">Copiar</button>
+<pre class="code" id="p4" style="font-size:16px">Agrega una pestaña "Facturas":
+
+1. Lee la vista v_facturas (id, proveedor, numero, fecha, vence_pago, valor, estado, pagada_el, situacion, dias_para_vencer).
+2. Arriba, 4 tarjetas: total por pagar (estado distinto de Pagada), Vencida, Vence esta semana y Al día, en pesos.
+3. Una tabla ordenada por situación (primero Vencida) y fecha de vencimiento, con la situación como etiqueta de color.
+4. En las que no están pagadas, un botón "Marcar pagada" que actualice en la tabla facturas_proveedor: estado = 'Pagada' y pagada_el = hoy, y luego recargue.
+5. Un formulario para agregar facturas nuevas en la tabla facturas_proveedor: proveedor, numero, fecha, vence_pago y valor.</pre>
+    </div>
+  </div>
+</section>
+
+<!-- 16 SEGURIDAD -->
+<section class="slide dark">
+  <p class="eyebrow">Lo que casi nadie te explica</p>
+  <h2>Por qué tu aplicación es segura aunque la llave esté a la vista.</h2>
+  <div class="cols even">
+    <div class="stack">
+      <div class="obj"><b>La llave publishable es como la dirección de tu local</b><p>Cualquiera puede saber dónde queda, pero para entrar a la bodega necesita llave. Aquí la llave es el usuario y la contraseña.</p></div>
+      <div class="obj"><b>RLS es el portero</b><p>La seguridad por filas (RLS) que activamos en el paso 4 revisa cada consulta: sin sesión iniciada, la base de datos responde vacío.</p></div>
+    </div>
+    <div class="ex" style="align-self:start;background:#22222B"><p class="lbl">Tres reglas</p><p style="color:var(--paper)">1. Un usuario por persona del equipo. Nunca cuentas compartidas.<br>2. La llave secreta nunca sale de Supabase.<br>3. Datos de clientes con nombre y medicamento no van en esta base: son datos sensibles (Ley 1581 de 2012).</p></div>
+  </div>
+</section>
+
+<!-- 17 PLAN B -->
+<section class="slide">
+  <p class="eyebrow">Plan B</p>
+  <h2>Si tu aplicación se enreda, usa la que preparé.</h2>
+  <div class="cols">
+    <div class="stack">
+      <p>Tiene los tres módulos y se conecta a <b>tu</b> Supabase con tu URL, tu llave publishable y tu usuario. También puedes verla con los datos de ejemplo sin conectarte.</p>
+      <a class="copy" href="tablero-supabase.html" target="_blank" style="text-decoration:none;display:inline-block;margin-top:14px">Abrir la aplicación lista</a>
+    </div>
+    <div class="do">
+      <p class="lbl">Frases de rescate para ChatGPT</p>
+      <ol>
+        <li>“Sale este error: [pégalo]. Corrígelo sin cambiar lo demás.”</li>
+        <li>“Dice ‘permission denied’. Revisa que la sesión esté iniciada antes de consultar.”</li>
+        <li>“Solo me trae 1.000 ventas. Usa las vistas en vez de la tabla completa.”</li>
+        <li>“Vuelve a la versión anterior.”</li>
+      </ol>
+    </div>
+  </div>
+</section>
+
+<!-- 18 CON TUS DATOS -->
+<section class="slide dark">
+  <p class="eyebrow">Para llevar · Con tu droguería</p>
+  <h2>Mañana, con tus datos de verdad.</h2>
+  <div class="grid3" style="margin-top:14px">
+    <div><p class="num">1</p><h3>Exporta</h3><p class="muted">De tu programa de facturación, saca productos y ventas a Excel.</p></div>
+    <div><p class="num">2</p><h3>Ordena con ChatGPT</h3><p class="muted">Súbele el Excel y pídele que lo deje con las mismas columnas de productos.csv y ventas.csv.</p></div>
+    <div><p class="num">3</p><h3>Importa</h3><p class="muted">Vacía las tablas de ejemplo e importa tus archivos con <kbd>Import data from CSV</kbd>.</p></div>
+  </div>
+  <div class="sp"></div>
+  <p class="muted">¿Quieres un módulo nuevo? Pídele a ChatGPT primero el SQL de la tabla o la vista, córrelo en Supabase y después pídele la pestaña. Siempre en ese orden: primero la base, luego la pantalla.</p>
+</section>
+
+<!-- 19 CIERRE -->
+<section class="slide coral">
+  <p class="eyebrow">Para llevar</p>
+  <div class="cols" style="grid-template-columns:1fr 300px;align-items:center">
+    <div>
+      <h1 style="font-size:76px">La base calcula. La app muestra. Tú decides.</h1>
+      <p class="lead" style="margin-top:28px">Hoy construiste un software con base de datos, usuarios, seguridad y automatizaciones, sin escribir código. Lo que sigue es usarlo todos los días.</p>
+    </div>
+    <div><div class="qr" style="width:260px;padding:16px"><svg  version="1.1" viewBox="0 0 27 27" xmlns="http://www.w3.org/2000/svg"><path d="M1,1H2V2H1zM2,1H3V2H2zM3,1H4V2H3zM4,1H5V2H4zM5,1H6V2H5zM6,1H7V2H6zM7,1H8V2H7zM9,1H10V2H9zM10,1H11V2H10zM11,1H12V2H11zM13,1H14V2H13zM14,1H15V2H14zM17,1H18V2H17zM19,1H20V2H19zM20,1H21V2H20zM21,1H22V2H21zM22,1H23V2H22zM23,1H24V2H23zM24,1H25V2H24zM25,1H26V2H25zM1,2H2V3H1zM7,2H8V3H7zM10,2H11V3H10zM11,2H12V3H11zM17,2H18V3H17zM19,2H20V3H19zM25,2H26V3H25zM1,3H2V4H1zM3,3H4V4H3zM4,3H5V4H4zM5,3H6V4H5zM7,3H8V4H7zM9,3H10V4H9zM11,3H12V4H11zM12,3H13V4H12zM14,3H15V4H14zM15,3H16V4H15zM17,3H18V4H17zM19,3H20V4H19zM21,3H22V4H21zM22,3H23V4H22zM23,3H24V4H23zM25,3H26V4H25zM1,4H2V5H1zM3,4H4V5H3zM4,4H5V5H4zM5,4H6V5H5zM7,4H8V5H7zM11,4H12V5H11zM13,4H14V5H13zM14,4H15V5H14zM17,4H18V5H17zM19,4H20V5H19zM21,4H22V5H21zM22,4H23V5H22zM23,4H24V5H23zM25,4H26V5H25zM1,5H2V6H1zM3,5H4V6H3zM4,5H5V6H4zM5,5H6V6H5zM7,5H8V6H7zM10,5H11V6H10zM11,5H12V6H11zM12,5H13V6H12zM13,5H14V6H13zM14,5H15V6H14zM17,5H18V6H17zM19,5H20V6H19zM21,5H22V6H21zM22,5H23V6H22zM23,5H24V6H23zM25,5H26V6H25zM1,6H2V7H1zM7,6H8V7H7zM9,6H10V7H9zM14,6H15V7H14zM17,6H18V7H17zM19,6H20V7H19zM25,6H26V7H25zM1,7H2V8H1zM2,7H3V8H2zM3,7H4V8H3zM4,7H5V8H4zM5,7H6V8H5zM6,7H7V8H6zM7,7H8V8H7zM9,7H10V8H9zM11,7H12V8H11zM13,7H14V8H13zM15,7H16V8H15zM17,7H18V8H17zM19,7H20V8H19zM20,7H21V8H20zM21,7H22V8H21zM22,7H23V8H22zM23,7H24V8H23zM24,7H25V8H24zM25,7H26V8H25zM10,8H11V9H10zM11,8H12V9H11zM12,8H13V9H12zM13,8H14V9H13zM16,8H17V9H16zM17,8H18V9H17zM1,9H2V10H1zM3,9H4V10H3zM7,9H8V10H7zM8,9H9V10H8zM12,9H13V10H12zM13,9H14V10H13zM15,9H16V10H15zM16,9H17V10H16zM20,9H21V10H20zM23,9H24V10H23zM25,9H26V10H25zM4,10H5V11H4zM9,10H10V11H9zM12,10H13V11H12zM13,10H14V11H13zM15,10H16V11H15zM16,10H17V11H16zM19,10H20V11H19zM20,10H21V11H20zM22,10H23V11H22zM24,10H25V11H24zM25,10H26V11H25zM1,11H2V12H1zM2,11H3V12H2zM3,11H4V12H3zM4,11H5V12H4zM5,11H6V12H5zM6,11H7V12H6zM7,11H8V12H7zM8,11H9V12H8zM10,11H11V12H10zM11,11H12V12H11zM12,11H13V12H12zM15,11H16V12H15zM16,11H17V12H16zM18,11H19V12H18zM19,11H20V12H19zM22,11H23V12H22zM23,11H24V12H23zM25,11H26V12H25zM1,12H2V13H1zM5,12H6V13H5zM6,12H7V13H6zM8,12H9V13H8zM13,12H14V13H13zM17,12H18V13H17zM18,12H19V13H18zM20,12H21V13H20zM22,12H23V13H22zM1,13H2V14H1zM2,13H3V14H2zM4,13H5V14H4zM5,13H6V14H5zM7,13H8V14H7zM9,13H10V14H9zM11,13H12V14H11zM12,13H13V14H12zM13,13H14V14H13zM15,13H16V14H15zM16,13H17V14H16zM18,13H19V14H18zM19,13H20V14H19zM25,13H26V14H25zM2,14H3V15H2zM3,14H4V15H3zM6,14H7V15H6zM8,14H9V15H8zM10,14H11V15H10zM11,14H12V15H11zM15,14H16V15H15zM16,14H17V15H16zM19,14H20V15H19zM20,14H21V15H20zM24,14H25V15H24zM25,14H26V15H25zM1,15H2V16H1zM2,15H3V16H2zM6,15H7V16H6zM7,15H8V16H7zM8,15H9V16H8zM10,15H11V16H10zM11,15H12V16H11zM12,15H13V16H12zM14,15H15V16H14zM16,15H17V16H16zM22,15H23V16H22zM23,15H24V16H23zM25,15H26V16H25zM3,16H4V17H3zM4,16H5V17H4zM10,16H11V17H10zM11,16H12V17H11zM12,16H13V17H12zM13,16H14V17H13zM16,16H17V17H16zM17,16H18V17H17zM19,16H20V17H19zM20,16H21V17H20zM21,16H22V17H21zM22,16H23V17H22zM1,17H2V18H1zM2,17H3V18H2zM4,17H5V18H4zM6,17H7V18H6zM7,17H8V18H7zM8,17H9V18H8zM11,17H12V18H11zM12,17H13V18H12zM15,17H16V18H15zM17,17H18V18H17zM18,17H19V18H18zM19,17H20V18H19zM20,17H21V18H20zM21,17H22V18H21zM24,17H25V18H24zM9,18H10V19H9zM10,18H11V19H10zM11,18H12V19H11zM12,18H13V19H12zM14,18H15V19H14zM15,18H16V19H15zM17,18H18V19H17zM21,18H22V19H21zM25,18H26V19H25zM1,19H2V20H1zM2,19H3V20H2zM3,19H4V20H3zM4,19H5V20H4zM5,19H6V20H5zM6,19H7V20H6zM7,19H8V20H7zM9,19H10V20H9zM10,19H11V20H10zM11,19H12V20H11zM12,19H13V20H12zM13,19H14V20H13zM14,19H15V20H14zM15,19H16V20H15zM17,19H18V20H17zM19,19H20V20H19zM21,19H22V20H21zM25,19H26V20H25zM1,20H2V21H1zM7,20H8V21H7zM10,20H11V21H10zM13,20H14V21H13zM15,20H16V21H15zM17,20H18V21H17zM21,20H22V21H21zM25,20H26V21H25zM1,21H2V22H1zM3,21H4V22H3zM4,21H5V22H4zM5,21H6V22H5zM7,21H8V22H7zM10,21H11V22H10zM12,21H13V22H12zM15,21H16V22H15zM16,21H17V22H16zM17,21H18V22H17zM18,21H19V22H18zM19,21H20V22H19zM20,21H21V22H20zM21,21H22V22H21zM24,21H25V22H24zM1,22H2V23H1zM3,22H4V23H3zM4,22H5V23H4zM5,22H6V23H5zM7,22H8V23H7zM10,22H11V23H10zM11,22H12V23H11zM12,22H13V23H12zM15,22H16V23H15zM16,22H17V23H16zM18,22H19V23H18zM21,22H22V23H21zM23,22H24V23H23zM24,22H25V23H24zM1,23H2V24H1zM3,23H4V24H3zM4,23H5V24H4zM5,23H6V24H5zM7,23H8V24H7zM9,23H10V24H9zM10,23H11V24H10zM11,23H12V24H11zM12,23H13V24H12zM13,23H14V24H13zM14,23H15V24H14zM15,23H16V24H15zM17,23H18V24H17zM18,23H19V24H18zM20,23H21V24H20zM21,23H22V24H21zM22,23H23V24H22zM24,23H25V24H24zM25,23H26V24H25zM1,24H2V25H1zM7,24H8V25H7zM10,24H11V25H10zM17,24H18V25H17zM18,24H19V25H18zM19,24H20V25H19zM20,24H21V25H20zM21,24H22V25H21zM1,25H2V26H1zM2,25H3V26H2zM3,25H4V26H3zM4,25H5V26H4zM5,25H6V26H5zM6,25H7V26H6zM7,25H8V26H7zM9,25H10V26H9zM10,25H11V26H10zM11,25H12V26H11zM15,25H16V26H15zM17,25H18V26H17zM19,25H20V26H19zM22,25H23V26H22zM25,25H26V26H25z" id="qr-path" fill="#000000" fill-opacity="1" fill-rule="nonzero" stroke="none"/></svg></div><p style="font-size:21px;margin-top:10px;color:#fff"><b>Escríbeme por WhatsApp</b><br>302 249 0847</p></div>
+  </div>
+</section>
+
+</div>
+
+<div id="nav"><button id="prev" aria-label="Anterior">‹</button><button id="next" aria-label="Siguiente">›</button></div>
+
+<script>
+(function(){
+  const stage = document.getElementById('stage');
+  const slides = [...document.querySelectorAll('.slide')];
+  const total = slides.length;
+  let i = 0;
+
+  slides.forEach((s, k) => {
+    const f = document.createElement('div');
+    f.className = 'foot';
+    f.innerHTML = '<span>Software de droguería · Supabase</span><span>' + (k + 1) + ' / ' + total + '</span>';
+    s.appendChild(f);
+  });
+
+  function fit(){
+    const sc = Math.min(innerWidth / 1600, innerHeight / 900);
+    stage.style.transform = 'scale(' + sc + ')';
+    stage.style.left = (innerWidth - 1600 * sc) / 2 + 'px';
+    stage.style.top = (innerHeight - 900 * sc) / 2 + 'px';
+  }
+  function go(n){
+    i = Math.max(0, Math.min(total - 1, n));
+    slides.forEach((s, k) => s.classList.toggle('on', k === i));
+    try { history.replaceState(null, '', '#' + (i + 1)); } catch (e) {}
+  }
+  addEventListener('resize', fit);
+  addEventListener('keydown', e => {
+    if (['ArrowRight', 'PageDown', ' '].includes(e.key)) { e.preventDefault(); go(i + 1); }
+    if (['ArrowLeft', 'PageUp'].includes(e.key)) { e.preventDefault(); go(i - 1); }
+    if (e.key === 'Home') go(0);
+    if (e.key === 'End') go(total - 1);
+  });
+  document.getElementById('prev').onclick = () => go(i - 1);
+  document.getElementById('next').onclick = () => go(i + 1);
+
+  let x0 = null;
+  addEventListener('touchstart', e => { x0 = e.touches[0].clientX; }, {passive: true});
+  addEventListener('touchend', e => {
+    if (x0 === null) return;
+    const dx = e.changedTouches[0].clientX - x0;
+    if (Math.abs(dx) > 50) go(i + (dx < 0 ? 1 : -1));
+    x0 = null;
+  });
+
+  document.querySelectorAll('.copy').forEach(b => {
+    b.addEventListener('click', async () => {
+      const txt = document.getElementById(b.dataset.copy).textContent;
+      try { await navigator.clipboard.writeText(txt); }
+      catch (e) {
+        const t = document.createElement('textarea');
+        t.value = txt; document.body.appendChild(t); t.select();
+        document.execCommand('copy'); t.remove();
+      }
+      const old = b.textContent;
+      b.textContent = 'Copiado'; b.classList.add('ok');
+      setTimeout(() => { b.textContent = old; b.classList.remove('ok'); }, 1600);
+    });
+  });
+
+
+  fit();
+  let start = 1;
+  try { start = parseInt(location.hash.slice(1), 10) || 1; } catch (e) {}
+  go(start - 1);
+})();
+</script>
+</body>
+</html>

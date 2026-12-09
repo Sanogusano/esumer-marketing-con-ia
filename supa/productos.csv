@@ -1,0 +1,33 @@
+sku,nombre,categoria,tipo,precio_venta,costo,stock,stock_minimo,lote,vence,proveedor
+VL001,Acetaminofén 500 mg x 100,Analgésicos,Venta libre,18900,11300,48,15,L2401,2027-08-30,Coopidrogas
+VL002,Ibuprofeno 400 mg x 10,Analgésicos,Venta libre,9500,5200,6,12,L2388,2027-03-15,Coopidrogas
+VL003,Loratadina 10 mg x 10,Antialérgicos,Venta libre,7800,4100,22,10,L2350,2026-12-01,Coopidrogas
+VL004,Sales de rehidratación x 4,Gastrointestinal,Venta libre,12400,7400,15,8,L2290,2027-05-20,Distribuidora Andina
+VL005,Antiácido masticable x 12,Gastrointestinal,Venta libre,8900,4700,30,10,L2310,2027-01-20,Coopidrogas
+VL006,Antigripal x 12 sobres,Respiratorio,Venta libre,16900,9800,9,15,L2402,2027-06-30,Coopidrogas
+VL007,Jarabe para la tos 120 ml,Respiratorio,Venta libre,21500,12600,14,8,L2333,2027-01-25,Distribuidora Andina
+VL008,Gel antiinflamatorio 60 g,Analgésicos,Venta libre,19900,11400,11,6,L2299,2027-09-10,Coopidrogas
+FM001,Amoxicilina 500 mg x 21,Antibióticos,Fórmula médica,21000,12900,35,10,L2377,2027-04-10,Coopidrogas
+FM002,Losartán 50 mg x 30,Cardiovascular,Fórmula médica,15600,8100,60,20,L2381,2027-10-01,Coopidrogas
+FM003,Atorvastatina 20 mg x 30,Cardiovascular,Fórmula médica,19800,10500,40,15,L2390,2027-07-15,Coopidrogas
+FM004,Metformina 850 mg x 30,Endocrino,Fórmula médica,12900,6300,55,20,L2395,2027-11-30,Coopidrogas
+FM005,Omeprazol 20 mg x 30,Gastrointestinal,Fórmula médica,9800,4300,8,15,L2366,2027-02-28,Coopidrogas
+FM006,Salbutamol inhalador,Respiratorio,Fórmula médica,24500,15200,12,6,L2340,2027-01-15,Laboratorios del Valle
+CS001,Protector solar FPS 50 x 120 ml,Dermocosmética,Cosmético,62900,38900,18,8,L2280,2028-03-01,Laboratorios del Valle
+CS002,Crema antipañalitis x 110 g,Bebés,Cosmético,23500,13800,3,8,L2260,2027-12-31,Distribuidora Andina
+CS003,Agua micelar x 400 ml,Dermocosmética,Cosmético,34900,20100,10,5,L2271,2028-01-15,Laboratorios del Valle
+CS004,Crema hidratante x 400 ml,Dermocosmética,Cosmético,28900,16500,13,6,L2272,2027-11-20,Laboratorios del Valle
+CS005,Desodorante roll-on x 50 ml,Cuidado personal,Cosmético,13900,7900,26,12,L2275,2028-02-10,Distribuidora Andina
+CS006,Shampoo anticaspa x 400 ml,Cuidado personal,Cosmético,27900,16200,4,6,L2278,2027-09-30,Distribuidora Andina
+CP001,Pañales etapa 3 x 30,Bebés,Cuidado personal,42900,30100,16,10,,,Distribuidora Andina
+CP002,Toallitas húmedas x 100,Bebés,Cuidado personal,9900,5600,28,12,,,Distribuidora Andina
+CP003,Crema dental x 3,Cuidado personal,Cuidado personal,16500,10200,24,10,,,Distribuidora Andina
+CP004,Cepillo dental suave x 2,Cuidado personal,Cuidado personal,8900,4400,5,8,,,Distribuidora Andina
+CP005,Toallas higiénicas x 10,Cuidado personal,Cuidado personal,6900,3900,40,15,,,Distribuidora Andina
+DM001,Termómetro digital,Dispositivos,Dispositivo médico,24900,13100,7,4,,,Laboratorios del Valle
+DM002,Tensiómetro digital de brazo,Dispositivos,Dispositivo médico,139000,92000,3,2,,,Laboratorios del Valle
+DM003,Tapabocas x 50,Dispositivos,Dispositivo médico,14900,7200,35,15,,,Coopidrogas
+DM004,Curitas x 100,Dispositivos,Dispositivo médico,10900,5800,19,8,,,Coopidrogas
+DM005,Gasas estériles x 10,Dispositivos,Dispositivo médico,5900,2800,22,10,L2244,2028-06-30,Coopidrogas
+SP001,Vitamina C 500 mg x 100,Suplementos,Suplemento,22900,12800,13,8,L2255,2027-01-30,Laboratorios del Valle
+SP002,Multivitamínico x 60,Suplementos,Suplemento,38900,22700,9,5,L2257,2027-08-15,Laboratorios del Valle
