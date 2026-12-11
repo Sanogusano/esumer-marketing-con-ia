@@ -1,0 +1,750 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Validador de pagos por WhatsApp · Droguería</title>
+<style>
+:root{
+  --ink:#16161D; --paper:#F6F5F1; --white:#FFFFFC; --line:#DEDBD3;
+  --muted:#55555F; --coral:#C23A18; --coral2:#FF5C39; --green:#1F7A4D;
+  --serif:Cambria,"Cambria Math",Georgia,"Times New Roman",serif;
+  --sans:Calibri,Carlito,"Segoe UI",Arial,sans-serif;
+  --mono:Consolas,"Courier New",monospace;
+}
+*{box-sizing:border-box;margin:0;padding:0}
+html,body{height:100%;background:#0E0E12;overflow:hidden}
+body{font-family:var(--sans);color:var(--ink)}
+#stage{position:absolute;left:0;top:0;width:1600px;height:900px;transform-origin:0 0}
+.slide{position:absolute;inset:0;width:1600px;height:900px;background:var(--paper);padding:72px 96px 88px;display:none;flex-direction:column}
+.slide.on{display:flex}
+.slide.dark{background:var(--ink);color:var(--paper)}
+.slide.coral{background:var(--coral);color:#fff}
+
+/* type */
+h1{font:700 88px/1.04 var(--serif);letter-spacing:-.5px}
+h2{font:700 56px/1.08 var(--serif);margin-bottom:28px;letter-spacing:-.3px}
+h3{font:700 30px/1.2 var(--serif);margin-bottom:8px}
+p,li,td,th{font-size:25px;line-height:1.42}
+.lead{font-size:32px;line-height:1.38;max-width:1180px}
+.muted{color:var(--muted)}
+.dark .muted{color:#A9A9B4}
+.eyebrow{font:700 19px/1 var(--sans);letter-spacing:2.5px;text-transform:uppercase;color:var(--coral);margin-bottom:22px}
+.dark .eyebrow,.coral .eyebrow{color:var(--coral2)}
+.coral .eyebrow{color:#FFD9CE}
+b.c,.c{color:var(--coral)}
+.dark .c{color:var(--coral2)}
+.sp{flex:1}
+
+/* layout */
+.cols{display:grid;grid-template-columns:1.15fr 1fr;gap:64px;flex:1;min-height:0}
+.cols.even{grid-template-columns:1fr 1fr}
+.stack>*+*{margin-top:22px}
+
+/* blocks */
+.obj{border-top:2px solid var(--ink);padding-top:14px}
+.obj b{display:block;font:700 18px/1 var(--sans);letter-spacing:2px;text-transform:uppercase;margin-bottom:8px}
+.ex{background:var(--white);border-left:5px solid var(--coral);padding:20px 26px}
+.ex .lbl{font:700 17px/1 var(--sans);letter-spacing:2px;text-transform:uppercase;color:var(--coral);margin-bottom:10px}
+.ex p{font-size:24px}
+.say{font-family:var(--serif);font-style:italic}
+.do{background:var(--ink);color:var(--paper);padding:30px 34px;border-radius:4px;display:flex;flex-direction:column}
+.do .lbl{font:700 18px/1 var(--sans);letter-spacing:2.5px;text-transform:uppercase;color:var(--coral2);margin-bottom:18px;display:flex;justify-content:space-between}
+.do .lbl span{color:#A9A9B4;letter-spacing:1px}
+.do ol{padding-left:30px}
+.do li{font-size:24px;margin-bottom:12px}
+.do li b{color:#fff}
+.do .note{font-size:20px;color:#B9B9C4;border-top:1px solid #34343E;padding-top:12px;margin-top:auto}
+kbd{font:600 21px var(--sans);background:#2A2A33;border:1px solid #444;border-radius:3px;padding:0 7px;white-space:nowrap}
+.paper kbd,.slide:not(.dark) .stack kbd{background:#ECEAE4;border-color:#CFCBC1}
+
+table{width:100%;border-collapse:collapse}
+th{font:700 18px/1.2 var(--sans);letter-spacing:1.5px;text-transform:uppercase;text-align:left;padding:0 18px 12px 0;border-bottom:2px solid var(--ink)}
+td{padding:13px 18px 13px 0;border-bottom:1px solid var(--line);vertical-align:top;font-size:23px}
+td:first-child{font-weight:700;white-space:nowrap}
+.dark th{border-color:var(--paper)}
+.dark td{border-color:#34343E}
+td.n,th.n{text-align:right;white-space:nowrap}
+
+pre.code{font:18px/1.5 var(--mono);background:var(--white);border:1px solid var(--line);padding:20px 24px;white-space:pre-wrap;overflow:auto;flex:1;min-height:0}
+.copy{font:700 18px var(--sans);letter-spacing:1px;text-transform:uppercase;background:var(--coral);color:#fff;border:0;padding:12px 20px;border-radius:3px;cursor:pointer;align-self:flex-start}
+.copy.ok{background:var(--green)}
+.row{display:flex;gap:16px;align-items:center}
+
+.flow{display:flex;align-items:stretch;gap:0;margin:8px 0 28px}
+.flow .n{flex:1;border:2px solid var(--ink);padding:16px 16px;background:var(--white)}
+.flow .n b{font:700 24px/1.15 var(--serif);display:block;margin-bottom:6px}
+.flow .n p{font-size:19px;line-height:1.3;color:var(--muted)}
+.flow .n.k{background:var(--ink);color:var(--paper)}
+.flow .n.k p{color:#B9B9C4}
+.flow .a{width:34px;display:flex;align-items:center;justify-content:center;font:700 28px var(--serif);color:var(--coral)}
+
+.big{font:700 120px/1 var(--serif);color:var(--coral)}
+.num{font:700 64px/1 var(--serif);color:var(--coral);margin-bottom:10px}
+.grid3{display:grid;grid-template-columns:repeat(3,1fr);gap:40px}
+.grid3 > div{border-top:2px solid currentColor;padding-top:16px}
+.grid5{display:grid;grid-template-columns:repeat(5,1fr);gap:28px}
+.grid5 > div{border-top:2px solid var(--ink);padding-top:14px}
+.grid5 p{font-size:21px}
+
+.md{font:21px/1.5 var(--mono);background:var(--white);border:1px solid var(--line);padding:22px 26px;white-space:pre-wrap}
+.md .h{color:var(--coral);font-weight:700}
+
+.qr{background:#fff;padding:22px;width:330px}
+.qr svg{display:block;width:100%;height:auto}
+
+.verdict{font:700 18px/1 var(--sans);letter-spacing:1.5px;padding:5px 10px;border-radius:2px;display:inline-block;margin-bottom:8px}
+.v-no{background:#F8DCD3;color:var(--coral)}
+.v-ok{background:#D6EBDD;color:var(--green)}
+s{text-decoration-color:var(--coral);text-decoration-thickness:2px}
+
+.foot{position:absolute;left:96px;right:96px;bottom:30px;display:flex;justify-content:space-between;font:16px var(--sans);letter-spacing:1px;color:#8A8A93}
+.dark .foot{color:#6E6E78}
+.coral .foot{color:#FFD9CE}
+
+#nav{position:fixed;right:12px;top:10px;opacity:.35;display:flex;gap:6px;z-index:9}
+#nav button{background:rgba(255,255,255,.12);color:#fff;border:0;width:40px;height:34px;font-size:18px;border-radius:3px;cursor:pointer}
+#nav:hover{opacity:1}#nav button:hover{background:rgba(255,255,255,.25)}
+@media print{#nav{display:none}}
+</style>
+</head>
+<body>
+<div id="stage">
+<!-- 1 PORTADA -->
+<section class="slide dark">
+  <div class="cols" style="grid-template-columns:1fr 560px;gap:72px;align-items:center">
+    <div>
+      <p class="eyebrow">Taller práctico · 4 horas · WhatsApp + Make + Gemini + Supabase</p>
+      <h1 style="font-size:74px">Tu validador de pagos por WhatsApp</h1>
+      <p class="lead" style="margin-top:26px">Tu equipo manda la foto del comprobante y en segundos sabe si la plata entró, si el comprobante ya se había usado o si es sospechoso. Al cerrar el turno, el cierre de caja llega solo.</p>
+      <div style="margin-top:40px;border-top:2px solid #34343E;padding-top:24px">
+        <p style="font:700 34px/1.2 var(--serif)">Andrés Felipe Restrepo Henao</p>
+        <p style="font-size:24px;margin-top:8px">Director de Mercadeo Digital · Marca · Ecommerce · Performance · IA</p>
+      </div>
+    </div>
+    <div class="row" style="gap:36px;align-items:flex-start">
+      <div><div class="qr" style="width:260px;padding:16px"><svg  version="1.1" viewBox="0 0 39 39" xmlns="http://www.w3.org/2000/svg"><path d="M1,1H2V2H1zM2,1H3V2H2zM3,1H4V2H3zM4,1H5V2H4zM5,1H6V2H5zM6,1H7V2H6zM7,1H8V2H7zM11,1H12V2H11zM13,1H14V2H13zM14,1H15V2H14zM15,1H16V2H15zM19,1H20V2H19zM21,1H22V2H21zM22,1H23V2H22zM23,1H24V2H23zM24,1H25V2H24zM29,1H30V2H29zM31,1H32V2H31zM32,1H33V2H32zM33,1H34V2H33zM34,1H35V2H34zM35,1H36V2H35zM36,1H37V2H36zM37,1H38V2H37zM1,2H2V3H1zM7,2H8V3H7zM12,2H13V3H12zM16,2H17V3H16zM20,2H21V3H20zM28,2H29V3H28zM31,2H32V3H31zM37,2H38V3H37zM1,3H2V4H1zM3,3H4V4H3zM4,3H5V4H4zM5,3H6V4H5zM7,3H8V4H7zM9,3H10V4H9zM10,3H11V4H10zM11,3H12V4H11zM12,3H13V4H12zM17,3H18V4H17zM20,3H21V4H20zM21,3H22V4H21zM22,3H23V4H22zM24,3H25V4H24zM27,3H28V4H27zM28,3H29V4H28zM29,3H30V4H29zM31,3H32V4H31zM33,3H34V4H33zM34,3H35V4H34zM35,3H36V4H35zM37,3H38V4H37zM1,4H2V5H1zM3,4H4V5H3zM4,4H5V5H4zM5,4H6V5H5zM7,4H8V5H7zM9,4H10V5H9zM11,4H12V5H11zM12,4H13V5H12zM13,4H14V5H13zM14,4H15V5H14zM16,4H17V5H16zM17,4H18V5H17zM18,4H19V5H18zM20,4H21V5H20zM24,4H25V5H24zM25,4H26V5H25zM26,4H27V5H26zM27,4H28V5H27zM28,4H29V5H28zM31,4H32V5H31zM33,4H34V5H33zM34,4H35V5H34zM35,4H36V5H35zM37,4H38V5H37zM1,5H2V6H1zM3,5H4V6H3zM4,5H5V6H4zM5,5H6V6H5zM7,5H8V6H7zM9,5H10V6H9zM11,5H12V6H11zM14,5H15V6H14zM17,5H18V6H17zM20,5H21V6H20zM21,5H22V6H21zM22,5H23V6H22zM24,5H25V6H24zM29,5H30V6H29zM31,5H32V6H31zM33,5H34V6H33zM34,5H35V6H34zM35,5H36V6H35zM37,5H38V6H37zM1,6H2V7H1zM7,6H8V7H7zM9,6H10V7H9zM10,6H11V7H10zM11,6H12V7H11zM17,6H18V7H17zM19,6H20V7H19zM21,6H22V7H21zM28,6H29V7H28zM29,6H30V7H29zM31,6H32V7H31zM37,6H38V7H37zM1,7H2V8H1zM2,7H3V8H2zM3,7H4V8H3zM4,7H5V8H4zM5,7H6V8H5zM6,7H7V8H6zM7,7H8V8H7zM9,7H10V8H9zM11,7H12V8H11zM13,7H14V8H13zM15,7H16V8H15zM17,7H18V8H17zM19,7H20V8H19zM21,7H22V8H21zM23,7H24V8H23zM25,7H26V8H25zM27,7H28V8H27zM29,7H30V8H29zM31,7H32V8H31zM32,7H33V8H32zM33,7H34V8H33zM34,7H35V8H34zM35,7H36V8H35zM36,7H37V8H36zM37,7H38V8H37zM9,8H10V9H9zM12,8H13V9H12zM14,8H15V9H14zM17,8H18V9H17zM21,8H22V9H21zM22,8H23V9H22zM23,8H24V9H23zM27,8H28V9H27zM1,9H2V10H1zM3,9H4V10H3zM4,9H5V10H4zM5,9H6V10H5zM6,9H7V10H6zM7,9H8V10H7zM10,9H11V10H10zM12,9H13V10H12zM13,9H14V10H13zM14,9H15V10H14zM15,9H16V10H15zM19,9H20V10H19zM20,9H21V10H20zM21,9H22V10H21zM25,9H26V10H25zM26,9H27V10H26zM27,9H28V10H27zM28,9H29V10H28zM31,9H32V10H31zM32,9H33V10H32zM33,9H34V10H33zM34,9H35V10H34zM35,9H36V10H35zM1,10H2V11H1zM2,10H3V11H2zM4,10H5V11H4zM5,10H6V11H5zM8,10H9V11H8zM10,10H11V11H10zM11,10H12V11H11zM13,10H14V11H13zM14,10H15V11H14zM16,10H17V11H16zM17,10H18V11H17zM24,10H25V11H24zM26,10H27V11H26zM29,10H30V11H29zM32,10H33V11H32zM36,10H37V11H36zM1,11H2V12H1zM3,11H4V12H3zM4,11H5V12H4zM6,11H7V12H6zM7,11H8V12H7zM9,11H10V12H9zM12,11H13V12H12zM13,11H14V12H13zM15,11H16V12H15zM18,11H19V12H18zM19,11H20V12H19zM21,11H22V12H21zM23,11H24V12H23zM26,11H27V12H26zM27,11H28V12H27zM28,11H29V12H28zM29,11H30V12H29zM31,11H32V12H31zM32,11H33V12H32zM35,11H36V12H35zM36,11H37V12H36zM37,11H38V12H37zM6,12H7V13H6zM10,12H11V13H10zM15,12H16V13H15zM17,12H18V13H17zM19,12H20V13H19zM22,12H23V13H22zM24,12H25V13H24zM28,12H29V13H28zM30,12H31V13H30zM33,12H34V13H33zM34,12H35V13H34zM37,12H38V13H37zM2,13H3V14H2zM3,13H4V14H3zM4,13H5V14H4zM6,13H7V14H6zM7,13H8V14H7zM10,13H11V14H10zM12,13H13V14H12zM13,13H14V14H13zM14,13H15V14H14zM15,13H16V14H15zM17,13H18V14H17zM18,13H19V14H18zM19,13H20V14H19zM23,13H24V14H23zM26,13H27V14H26zM27,13H28V14H27zM29,13H30V14H29zM30,13H31V14H30zM31,13H32V14H31zM32,13H33V14H32zM33,13H34V14H33zM34,13H35V14H34zM35,13H36V14H35zM36,13H37V14H36zM37,13H38V14H37zM1,14H2V15H1zM2,14H3V15H2zM3,14H4V15H3zM4,14H5V15H4zM9,14H10V15H9zM10,14H11V15H10zM12,14H13V15H12zM14,14H15V15H14zM15,14H16V15H15zM17,14H18V15H17zM18,14H19V15H18zM19,14H20V15H19zM20,14H21V15H20zM21,14H22V15H21zM24,14H25V15H24zM29,14H30V15H29zM32,14H33V15H32zM6,15H7V16H6zM7,15H8V16H7zM8,15H9V16H8zM9,15H10V16H9zM10,15H11V16H10zM16,15H17V16H16zM17,15H18V16H17zM18,15H19V16H18zM21,15H22V16H21zM23,15H24V16H23zM25,15H26V16H25zM27,15H28V16H27zM28,15H29V16H28zM29,15H30V16H29zM31,15H32V16H31zM32,15H33V16H32zM33,15H34V16H33zM34,15H35V16H34zM36,15H37V16H36zM37,15H38V16H37zM1,16H2V17H1zM2,16H3V17H2zM5,16H6V17H5zM8,16H9V17H8zM9,16H10V17H9zM16,16H17V17H16zM17,16H18V17H17zM18,16H19V17H18zM19,16H20V17H19zM21,16H22V17H21zM22,16H23V17H22zM25,16H26V17H25zM28,16H29V17H28zM29,16H30V17H29zM30,16H31V17H30zM31,16H32V17H31zM32,16H33V17H32zM33,16H34V17H33zM1,17H2V18H1zM3,17H4V18H3zM5,17H6V18H5zM6,17H7V18H6zM7,17H8V18H7zM12,17H13V18H12zM14,17H15V18H14zM16,17H17V18H16zM17,17H18V18H17zM23,17H24V18H23zM24,17H25V18H24zM25,17H26V18H25zM26,17H27V18H26zM27,17H28V18H27zM28,17H29V18H28zM31,17H32V18H31zM33,17H34V18H33zM35,17H36V18H35zM36,17H37V18H36zM1,18H2V19H1zM2,18H3V19H2zM3,18H4V19H3zM4,18H5V19H4zM5,18H6V19H5zM8,18H9V19H8zM9,18H10V19H9zM10,18H11V19H10zM11,18H12V19H11zM13,18H14V19H13zM15,18H16V19H15zM16,18H17V19H16zM18,18H19V19H18zM19,18H20V19H19zM21,18H22V19H21zM24,18H25V19H24zM26,18H27V19H26zM29,18H30V19H29zM32,18H33V19H32zM35,18H36V19H35zM36,18H37V19H36zM1,19H2V20H1zM7,19H8V20H7zM8,19H9V20H8zM10,19H11V20H10zM13,19H14V20H13zM14,19H15V20H14zM16,19H17V20H16zM17,19H18V20H17zM20,19H21V20H20zM22,19H23V20H22zM26,19H27V20H26zM27,19H28V20H27zM28,19H29V20H28zM31,19H32V20H31zM32,19H33V20H32zM36,19H37V20H36zM37,19H38V20H37zM1,20H2V21H1zM3,20H4V21H3zM6,20H7V21H6zM8,20H9V21H8zM10,20H11V21H10zM11,20H12V21H11zM13,20H14V21H13zM16,20H17V21H16zM20,20H21V21H20zM21,20H22V21H21zM22,20H23V21H22zM23,20H24V21H23zM25,20H26V21H25zM27,20H28V21H27zM28,20H29V21H28zM29,20H30V21H29zM30,20H31V21H30zM31,20H32V21H31zM32,20H33V21H32zM33,20H34V21H33zM37,20H38V21H37zM1,21H2V22H1zM7,21H8V22H7zM10,21H11V22H10zM12,21H13V22H12zM13,21H14V22H13zM14,21H15V22H14zM15,21H16V22H15zM16,21H17V22H16zM18,21H19V22H18zM20,21H21V22H20zM21,21H22V22H21zM23,21H24V22H23zM25,21H26V22H25zM26,21H27V22H26zM29,21H30V22H29zM30,21H31V22H30zM31,21H32V22H31zM33,21H34V22H33zM34,21H35V22H34zM35,21H36V22H35zM4,22H5V23H4zM6,22H7V23H6zM9,22H10V23H9zM11,22H12V23H11zM12,22H13V23H12zM13,22H14V23H13zM14,22H15V23H14zM15,22H16V23H15zM17,22H18V23H17zM19,22H20V23H19zM20,22H21V23H20zM21,22H22V23H21zM24,22H25V23H24zM26,22H27V23H26zM29,22H30V23H29zM34,22H35V23H34zM1,23H2V24H1zM2,23H3V24H2zM5,23H6V24H5zM6,23H7V24H6zM7,23H8V24H7zM10,23H11V24H10zM11,23H12V24H11zM14,23H15V24H14zM15,23H16V24H15zM16,23H17V24H16zM17,23H18V24H17zM19,23H20V24H19zM21,23H22V24H21zM22,23H23V24H22zM25,23H26V24H25zM26,23H27V24H26zM27,23H28V24H27zM28,23H29V24H28zM29,23H30V24H29zM30,23H31V24H30zM32,23H33V24H32zM33,23H34V24H33zM34,23H35V24H34zM36,23H37V24H36zM37,23H38V24H37zM3,24H4V25H3zM6,24H7V25H6zM11,24H12V25H11zM14,24H15V25H14zM15,24H16V25H15zM20,24H21V25H20zM22,24H23V25H22zM27,24H28V25H27zM29,24H30V25H29zM30,24H31V25H30zM32,24H33V25H32zM33,24H34V25H33zM36,24H37V25H36zM37,24H38V25H37zM5,25H6V26H5zM6,25H7V26H6zM7,25H8V26H7zM9,25H10V26H9zM10,25H11V26H10zM12,25H13V26H12zM13,25H14V26H13zM15,25H16V26H15zM19,25H20V26H19zM23,25H24V26H23zM25,25H26V26H25zM26,25H27V26H26zM27,25H28V26H27zM28,25H29V26H28zM30,25H31V26H30zM31,25H32V26H31zM33,25H34V26H33zM35,25H36V26H35zM1,26H2V27H1zM2,26H3V27H2zM4,26H5V27H4zM5,26H6V27H5zM9,26H10V27H9zM11,26H12V27H11zM13,26H14V27H13zM16,26H17V27H16zM17,26H18V27H17zM18,26H19V27H18zM23,26H24V27H23zM24,26H25V27H24zM26,26H27V27H26zM27,26H28V27H27zM29,26H30V27H29zM30,26H31V27H30zM34,26H35V27H34zM1,27H2V28H1zM3,27H4V28H3zM4,27H5V28H4zM7,27H8V28H7zM9,27H10V28H9zM10,27H11V28H10zM13,27H14V28H13zM14,27H15V28H14zM15,27H16V28H15zM23,27H24V28H23zM25,27H26V28H25zM26,27H27V28H26zM27,27H28V28H27zM28,27H29V28H28zM29,27H30V28H29zM30,27H31V28H30zM33,27H34V28H33zM35,27H36V28H35zM36,27H37V28H36zM37,27H38V28H37zM1,28H2V29H1zM4,28H5V29H4zM5,28H6V29H5zM6,28H7V29H6zM8,28H9V29H8zM10,28H11V29H10zM11,28H12V29H11zM12,28H13V29H12zM14,28H15V29H14zM17,28H18V29H17zM21,28H22V29H21zM22,28H23V29H22zM23,28H24V29H23zM25,28H26V29H25zM28,28H29V29H28zM32,28H33V29H32zM33,28H34V29H33zM36,28H37V29H36zM37,28H38V29H37zM1,29H2V30H1zM3,29H4V30H3zM6,29H7V30H6zM7,29H8V30H7zM9,29H10V30H9zM10,29H11V30H10zM12,29H13V30H12zM14,29H15V30H14zM15,29H16V30H15zM18,29H19V30H18zM20,29H21V30H20zM21,29H22V30H21zM26,29H27V30H26zM27,29H28V30H27zM28,29H29V30H28zM29,29H30V30H29zM30,29H31V30H30zM31,29H32V30H31zM32,29H33V30H32zM33,29H34V30H33zM34,29H35V30H34zM35,29H36V30H35zM9,30H10V31H9zM11,30H12V31H11zM12,30H13V31H12zM13,30H14V31H13zM17,30H18V31H17zM18,30H19V31H18zM19,30H20V31H19zM20,30H21V31H20zM21,30H22V31H21zM22,30H23V31H22zM24,30H25V31H24zM28,30H29V31H28zM29,30H30V31H29zM33,30H34V31H33zM34,30H35V31H34zM1,31H2V32H1zM2,31H3V32H2zM3,31H4V32H3zM4,31H5V32H4zM5,31H6V32H5zM6,31H7V32H6zM7,31H8V32H7zM11,31H12V32H11zM12,31H13V32H12zM15,31H16V32H15zM16,31H17V32H16zM18,31H19V32H18zM21,31H22V32H21zM22,31H23V32H22zM23,31H24V32H23zM26,31H27V32H26zM29,31H30V32H29zM31,31H32V32H31zM33,31H34V32H33zM35,31H36V32H35zM36,31H37V32H36zM37,31H38V32H37zM1,32H2V33H1zM7,32H8V33H7zM9,32H10V33H9zM11,32H12V33H11zM12,32H13V33H12zM13,32H14V33H13zM14,32H15V33H14zM18,32H19V33H18zM19,32H20V33H19zM21,32H22V33H21zM22,32H23V33H22zM25,32H26V33H25zM29,32H30V33H29zM33,32H34V33H33zM34,32H35V33H34zM37,32H38V33H37zM1,33H2V34H1zM3,33H4V34H3zM4,33H5V34H4zM5,33H6V34H5zM7,33H8V34H7zM9,33H10V34H9zM10,33H11V34H10zM11,33H12V34H11zM15,33H16V34H15zM16,33H17V34H16zM17,33H18V34H17zM23,33H24V34H23zM24,33H25V34H24zM26,33H27V34H26zM28,33H29V34H28zM29,33H30V34H29zM30,33H31V34H30zM31,33H32V34H31zM32,33H33V34H32zM33,33H34V34H33zM35,33H36V34H35zM36,33H37V34H36zM37,33H38V34H37zM1,34H2V35H1zM3,34H4V35H3zM4,34H5V35H4zM5,34H6V35H5zM7,34H8V35H7zM9,34H10V35H9zM11,34H12V35H11zM12,34H13V35H12zM13,34H14V35H13zM14,34H15V35H14zM15,34H16V35H15zM16,34H17V35H16zM19,34H20V35H19zM20,34H21V35H20zM21,34H22V35H21zM24,34H25V35H24zM29,34H30V35H29zM30,34H31V35H30zM31,34H32V35H31zM33,34H34V35H33zM35,34H36V35H35zM37,34H38V35H37zM1,35H2V36H1zM3,35H4V36H3zM4,35H5V36H4zM5,35H6V36H5zM7,35H8V36H7zM9,35H10V36H9zM11,35H12V36H11zM14,35H15V36H14zM16,35H17V36H16zM17,35H18V36H17zM19,35H20V36H19zM21,35H22V36H21zM23,35H24V36H23zM26,35H27V36H26zM27,35H28V36H27zM29,35H30V36H29zM35,35H36V36H35zM36,35H37V36H36zM37,35H38V36H37zM1,36H2V37H1zM7,36H8V37H7zM12,36H13V37H12zM13,36H14V37H13zM14,36H15V37H14zM15,36H16V37H15zM16,36H17V37H16zM21,36H22V37H21zM22,36H23V37H22zM23,36H24V37H23zM27,36H28V37H27zM28,36H29V37H28zM29,36H30V37H29zM30,36H31V37H30zM31,36H32V37H31zM33,36H34V37H33zM37,36H38V37H37zM1,37H2V38H1zM2,37H3V38H2zM3,37H4V38H3zM4,37H5V38H4zM5,37H6V38H5zM6,37H7V38H6zM7,37H8V38H7zM9,37H10V38H9zM10,37H11V38H10zM11,37H12V38H11zM14,37H15V38H14zM15,37H16V38H15zM16,37H17V38H16zM17,37H18V38H17zM18,37H19V38H18zM20,37H21V38H20zM23,37H24V38H23zM24,37H25V38H24zM25,37H26V38H25zM26,37H27V38H26zM27,37H28V38H27zM33,37H34V38H33zM34,37H35V38H34zM35,37H36V38H35zM36,37H37V38H36zM37,37H38V38H37z" id="qr-path" fill="#000000" fill-opacity="1" fill-rule="nonzero" stroke="none"/></svg></div><p style="font-size:21px;margin-top:12px"><b>Las diapositivas</b><br><span class="muted">Síguelas en tu celular.</span></p></div>
+      <div><div class="qr" style="width:260px;padding:16px"><svg  version="1.1" viewBox="0 0 27 27" xmlns="http://www.w3.org/2000/svg"><path d="M1,1H2V2H1zM2,1H3V2H2zM3,1H4V2H3zM4,1H5V2H4zM5,1H6V2H5zM6,1H7V2H6zM7,1H8V2H7zM9,1H10V2H9zM10,1H11V2H10zM11,1H12V2H11zM13,1H14V2H13zM14,1H15V2H14zM17,1H18V2H17zM19,1H20V2H19zM20,1H21V2H20zM21,1H22V2H21zM22,1H23V2H22zM23,1H24V2H23zM24,1H25V2H24zM25,1H26V2H25zM1,2H2V3H1zM7,2H8V3H7zM10,2H11V3H10zM11,2H12V3H11zM17,2H18V3H17zM19,2H20V3H19zM25,2H26V3H25zM1,3H2V4H1zM3,3H4V4H3zM4,3H5V4H4zM5,3H6V4H5zM7,3H8V4H7zM9,3H10V4H9zM11,3H12V4H11zM12,3H13V4H12zM14,3H15V4H14zM15,3H16V4H15zM17,3H18V4H17zM19,3H20V4H19zM21,3H22V4H21zM22,3H23V4H22zM23,3H24V4H23zM25,3H26V4H25zM1,4H2V5H1zM3,4H4V5H3zM4,4H5V5H4zM5,4H6V5H5zM7,4H8V5H7zM11,4H12V5H11zM13,4H14V5H13zM14,4H15V5H14zM17,4H18V5H17zM19,4H20V5H19zM21,4H22V5H21zM22,4H23V5H22zM23,4H24V5H23zM25,4H26V5H25zM1,5H2V6H1zM3,5H4V6H3zM4,5H5V6H4zM5,5H6V6H5zM7,5H8V6H7zM10,5H11V6H10zM11,5H12V6H11zM12,5H13V6H12zM13,5H14V6H13zM14,5H15V6H14zM17,5H18V6H17zM19,5H20V6H19zM21,5H22V6H21zM22,5H23V6H22zM23,5H24V6H23zM25,5H26V6H25zM1,6H2V7H1zM7,6H8V7H7zM9,6H10V7H9zM14,6H15V7H14zM17,6H18V7H17zM19,6H20V7H19zM25,6H26V7H25zM1,7H2V8H1zM2,7H3V8H2zM3,7H4V8H3zM4,7H5V8H4zM5,7H6V8H5zM6,7H7V8H6zM7,7H8V8H7zM9,7H10V8H9zM11,7H12V8H11zM13,7H14V8H13zM15,7H16V8H15zM17,7H18V8H17zM19,7H20V8H19zM20,7H21V8H20zM21,7H22V8H21zM22,7H23V8H22zM23,7H24V8H23zM24,7H25V8H24zM25,7H26V8H25zM10,8H11V9H10zM11,8H12V9H11zM12,8H13V9H12zM13,8H14V9H13zM16,8H17V9H16zM17,8H18V9H17zM1,9H2V10H1zM3,9H4V10H3zM7,9H8V10H7zM8,9H9V10H8zM12,9H13V10H12zM13,9H14V10H13zM15,9H16V10H15zM16,9H17V10H16zM20,9H21V10H20zM23,9H24V10H23zM25,9H26V10H25zM4,10H5V11H4zM9,10H10V11H9zM12,10H13V11H12zM13,10H14V11H13zM15,10H16V11H15zM16,10H17V11H16zM19,10H20V11H19zM20,10H21V11H20zM22,10H23V11H22zM24,10H25V11H24zM25,10H26V11H25zM1,11H2V12H1zM2,11H3V12H2zM3,11H4V12H3zM4,11H5V12H4zM5,11H6V12H5zM6,11H7V12H6zM7,11H8V12H7zM8,11H9V12H8zM10,11H11V12H10zM11,11H12V12H11zM12,11H13V12H12zM15,11H16V12H15zM16,11H17V12H16zM18,11H19V12H18zM19,11H20V12H19zM22,11H23V12H22zM23,11H24V12H23zM25,11H26V12H25zM1,12H2V13H1zM5,12H6V13H5zM6,12H7V13H6zM8,12H9V13H8zM13,12H14V13H13zM17,12H18V13H17zM18,12H19V13H18zM20,12H21V13H20zM22,12H23V13H22zM1,13H2V14H1zM2,13H3V14H2zM4,13H5V14H4zM5,13H6V14H5zM7,13H8V14H7zM9,13H10V14H9zM11,13H12V14H11zM12,13H13V14H12zM13,13H14V14H13zM15,13H16V14H15zM16,13H17V14H16zM18,13H19V14H18zM19,13H20V14H19zM25,13H26V14H25zM2,14H3V15H2zM3,14H4V15H3zM6,14H7V15H6zM8,14H9V15H8zM10,14H11V15H10zM11,14H12V15H11zM15,14H16V15H15zM16,14H17V15H16zM19,14H20V15H19zM20,14H21V15H20zM24,14H25V15H24zM25,14H26V15H25zM1,15H2V16H1zM2,15H3V16H2zM6,15H7V16H6zM7,15H8V16H7zM8,15H9V16H8zM10,15H11V16H10zM11,15H12V16H11zM12,15H13V16H12zM14,15H15V16H14zM16,15H17V16H16zM22,15H23V16H22zM23,15H24V16H23zM25,15H26V16H25zM3,16H4V17H3zM4,16H5V17H4zM10,16H11V17H10zM11,16H12V17H11zM12,16H13V17H12zM13,16H14V17H13zM16,16H17V17H16zM17,16H18V17H17zM19,16H20V17H19zM20,16H21V17H20zM21,16H22V17H21zM22,16H23V17H22zM1,17H2V18H1zM2,17H3V18H2zM4,17H5V18H4zM6,17H7V18H6zM7,17H8V18H7zM8,17H9V18H8zM11,17H12V18H11zM12,17H13V18H12zM15,17H16V18H15zM17,17H18V18H17zM18,17H19V18H18zM19,17H20V18H19zM20,17H21V18H20zM21,17H22V18H21zM24,17H25V18H24zM9,18H10V19H9zM10,18H11V19H10zM11,18H12V19H11zM12,18H13V19H12zM14,18H15V19H14zM15,18H16V19H15zM17,18H18V19H17zM21,18H22V19H21zM25,18H26V19H25zM1,19H2V20H1zM2,19H3V20H2zM3,19H4V20H3zM4,19H5V20H4zM5,19H6V20H5zM6,19H7V20H6zM7,19H8V20H7zM9,19H10V20H9zM10,19H11V20H10zM11,19H12V20H11zM12,19H13V20H12zM13,19H14V20H13zM14,19H15V20H14zM15,19H16V20H15zM17,19H18V20H17zM19,19H20V20H19zM21,19H22V20H21zM25,19H26V20H25zM1,20H2V21H1zM7,20H8V21H7zM10,20H11V21H10zM13,20H14V21H13zM15,20H16V21H15zM17,20H18V21H17zM21,20H22V21H21zM25,20H26V21H25zM1,21H2V22H1zM3,21H4V22H3zM4,21H5V22H4zM5,21H6V22H5zM7,21H8V22H7zM10,21H11V22H10zM12,21H13V22H12zM15,21H16V22H15zM16,21H17V22H16zM17,21H18V22H17zM18,21H19V22H18zM19,21H20V22H19zM20,21H21V22H20zM21,21H22V22H21zM24,21H25V22H24zM1,22H2V23H1zM3,22H4V23H3zM4,22H5V23H4zM5,22H6V23H5zM7,22H8V23H7zM10,22H11V23H10zM11,22H12V23H11zM12,22H13V23H12zM15,22H16V23H15zM16,22H17V23H16zM18,22H19V23H18zM21,22H22V23H21zM23,22H24V23H23zM24,22H25V23H24zM1,23H2V24H1zM3,23H4V24H3zM4,23H5V24H4zM5,23H6V24H5zM7,23H8V24H7zM9,23H10V24H9zM10,23H11V24H10zM11,23H12V24H11zM12,23H13V24H12zM13,23H14V24H13zM14,23H15V24H14zM15,23H16V24H15zM17,23H18V24H17zM18,23H19V24H18zM20,23H21V24H20zM21,23H22V24H21zM22,23H23V24H22zM24,23H25V24H24zM25,23H26V24H25zM1,24H2V25H1zM7,24H8V25H7zM10,24H11V25H10zM17,24H18V25H17zM18,24H19V25H18zM19,24H20V25H19zM20,24H21V25H20zM21,24H22V25H21zM1,25H2V26H1zM2,25H3V26H2zM3,25H4V26H3zM4,25H5V26H4zM5,25H6V26H5zM6,25H7V26H6zM7,25H8V26H7zM9,25H10V26H9zM10,25H11V26H10zM11,25H12V26H11zM15,25H16V26H15zM17,25H18V26H17zM19,25H20V26H19zM22,25H23V26H22zM25,25H26V26H25z" id="qr-path" fill="#000000" fill-opacity="1" fill-rule="nonzero" stroke="none"/></svg></div><p style="font-size:21px;margin-top:12px"><b>Escríbeme por WhatsApp</b><br><span class="muted">302 249 0847</span></p></div>
+    </div>
+  </div>
+</section>
+
+<!-- 2 LO QUE CONSTRUYES -->
+<section class="slide dark">
+  <p class="eyebrow">Lo que construyes hoy</p>
+  <h2>Una foto, tres respuestas posibles.</h2>
+  <div class="grid3" style="margin-top:14px">
+    <div><h3 style="color:#7BD3A0">✅ Confirmado</h3><p class="muted">Hay una transferencia en tu banco con ese monto y esa fecha que no se había usado. Puedes entregar.</p></div>
+    <div><h3 style="color:#F2C230">⚠️ Ya usado</h3><p class="muted">Esa misma referencia ya se validó antes. Te dice cuándo y desde qué número. No entregues.</p></div>
+    <div><h3 style="color:#FF8A6B">❌ No ha entrado</h3><p class="muted">No hay ningún dinero que coincida en tu banco. Puede ser un comprobante falso o una transferencia que aún no llega.</p></div>
+  </div>
+  <div class="sp"></div>
+  <p class="muted">Además: tu equipo reporta egresos por WhatsApp (“egreso 25000 domicilio”) y el dueño escribe “cierre” para recibir el cierre de caja del día.</p>
+</section>
+
+<!-- 3 CÓMO FUNCIONA -->
+<section class="slide dark">
+  <p class="eyebrow">Cómo funciona por dentro</p>
+  <h2>La IA lee. La base de datos decide.</h2>
+  <div class="flow" style="margin-top:6px">
+    <div class="n k"><b>SMS del banco</b><p>“Recibiste $150.000 de Laura…” se reenvía a Make.</p></div>
+    <div class="a">→</div>
+    <div class="n k"><b>Gemini lo lee</b><p>Saca monto, fecha, hora, referencia y remitente.</p></div>
+    <div class="a">→</div>
+    <div class="n k"><b>Supabase lo guarda</b><p>Queda en la tabla de movimientos del banco.</p></div>
+  </div>
+  <div class="flow" style="margin-top:14px">
+    <div class="n k"><b>Foto por WhatsApp</b><p>Tu equipo manda el comprobante al número del validador.</p></div>
+    <div class="a">→</div>
+    <div class="n k"><b>Gemini la lee</b><p>Saca monto, fecha y referencia de la imagen.</p></div>
+    <div class="a">→</div>
+    <div class="n k"><b>Supabase cruza</b><p>Busca la plata en los movimientos y responde ✅ ⚠️ o ❌.</p></div>
+  </div>
+  <div class="sp"></div>
+  <p class="muted">Ninguna IA sabe si una foto es falsa con solo mirarla. La prueba es que la plata esté en tu banco. Por eso la decisión la toma la base de datos, no la IA.</p>
+</section>
+
+<!-- 4 HERRAMIENTAS -->
+<section class="slide dark">
+  <p class="eyebrow">Las herramientas</p>
+  <h2>Cinco piezas, todas con plan gratuito.</h2>
+  <table>
+    <tr><th>Pieza</th><th>Qué hace</th><th>Costo para la clase</th></tr>
+    <tr><td>Whapi.Cloud</td><td style="white-space:normal">Conecta un número de WhatsApp escaneando un código QR, como WhatsApp Web</td><td>Plan de prueba gratis</td></tr>
+    <tr><td>Make</td><td style="white-space:normal">El cable: recibe los mensajes, llama a Gemini y a Supabase, y responde</td><td>Plan Free</td></tr>
+    <tr><td>Gemini</td><td style="white-space:normal">Lee la foto del comprobante y el SMS del banco</td><td>Nivel gratuito con límite por minuto</td></tr>
+    <tr><td>Supabase</td><td style="white-space:normal">Guarda todo y decide si el pago es válido</td><td>Plan Free</td></tr>
+    <tr><td>Panel de pagos</td><td style="white-space:normal">Una página web para que el dueño vea el día y el cierre</td><td>Gratis, ya está hecho</td></tr>
+  </table>
+</section>
+
+<!-- 5 CLARIDADES -->
+<section class="slide dark">
+  <p class="eyebrow">Claridades antes de empezar</p>
+  <h2>Tres cosas que tienes que saber.</h2>
+  <div class="grid3" style="margin-top:14px">
+    <div><h3>Número secundario</h3><p class="muted">Whapi no es una conexión oficial de WhatsApp: el número puede ser bloqueado. Usa un chip o una línea secundaria, nunca el WhatsApp de la droguería. Para el negocio real, el camino oficial es la API de Meta.</p></div>
+    <div><h3>Dos celulares</h3><p class="muted">El número del validador es uno; tú le escribes desde otro. Si no tienes doble línea, trabaja en pareja: un celular es el validador y el otro manda las fotos.</p></div>
+    <div><h3>Datos de práctica</h3><p class="muted">Hoy usamos un banco ficticio, “Banco de Práctica”, con comprobantes marcados como ejemplo. Con tu banco real lo conectas al final, cuando todo funcione.</p></div>
+  </div>
+</section>
+
+<!-- 6 SUPABASE SQL -->
+<section class="slide">
+  <p class="eyebrow">Ahora tú · Paso 1 · Supabase · 20 min</p>
+  <h2>Crea la base de datos del validador.</h2>
+  <div class="cols">
+    <div class="do">
+      <p class="lbl">Paso a paso <span>20 min</span></p>
+      <ol>
+        <li>En <b>supabase.com</b>, crea un proyecto nuevo llamado <b>validador</b>, región São Paulo. Espera 2 minutos.</li>
+        <li><kbd>SQL Editor</kbd> → <kbd>New query</kbd>.</li>
+        <li>Copia el SQL con el botón de abajo, pégalo y toca <kbd>Run</kbd>. Debe decir <b>Success</b>.</li>
+        <li>En una consulta nueva, autoriza el número desde el que vas a mandar las fotos (con 57 y solo números):</li>
+      </ol>
+      <pre class="code" style="font-size:17px;flex:none;margin-top:8px;background:#FFFFFC;color:#16161D">insert into equipo values ('573001234567', 'Tu nombre');</pre>
+      <button class="copy" data-copy="sql" style="margin-top:12px">Copiar el SQL completo</button>
+    </div>
+    <div class="stack">
+      <div class="ex"><p class="lbl">Qué crea</p><p><b>equipo:</b> quién puede validar pagos.<br><b>movimientos_banco:</b> la plata que de verdad entró.<br><b>comprobantes:</b> cada foto validada y su resultado.<br><b>egresos:</b> lo que sale de la caja.<br>Y las funciones que deciden: <b>validar_comprobante</b>, <b>registrar_movimiento</b>, <b>procesar_texto</b> y <b>cierre_caja</b>.</p></div>
+      <p class="note">Una regla vive en la base de datos: una referencia solo se puede confirmar una vez. Ese es el candado contra el comprobante reciclado.</p>
+    </div>
+  </div>
+<pre id="sql" hidden>-- VALIDADOR DE PAGOS · todo en una sola consulta
+
+-- 1. Fecha y hora de Colombia
+create or replace function hoy_col() returns date language sql stable as
+$$ select (now() at time zone &#x27;America/Bogota&#x27;)::date $$;
+
+-- 2. Tablas
+create table equipo (
+  telefono  text primary key,          -- con 57, solo números: 573001234567
+  nombre    text not null
+);
+
+create table movimientos_banco (
+  id              bigint generated always as identity primary key,
+  creado          timestamptz not null default now(),
+  fecha           date not null,
+  hora            text,
+  monto           numeric(14,0) not null check (monto &gt; 0),
+  banco           text,
+  referencia      text,
+  remitente       text,
+  texto_original  text,
+  usado           boolean not null default false
+);
+
+create table comprobantes (
+  id             bigint generated always as identity primary key,
+  creado         timestamptz not null default now(),
+  telefono       text,
+  monto          numeric(14,0),
+  fecha          date,
+  hora           text,
+  banco          text,
+  referencia     text,
+  estado         text not null check (estado in (&#x27;Confirmado&#x27;,&#x27;Ya usado&#x27;,&#x27;Sospechoso&#x27;,&#x27;Ilegible&#x27;,&#x27;No autorizado&#x27;)),
+  movimiento_id  bigint references movimientos_banco(id),
+  detalle        text
+);
+-- Una referencia solo puede confirmarse una vez
+create unique index una_referencia_confirmada on comprobantes (lower(referencia))
+  where estado = &#x27;Confirmado&#x27; and referencia is not null and referencia &lt;&gt; &#x27;&#x27;;
+
+create table egresos (
+  id        bigint generated always as identity primary key,
+  creado    timestamptz not null default now(),
+  fecha     date not null default hoy_col(),
+  telefono  text,
+  monto     numeric(14,0) not null check (monto &gt; 0),
+  concepto  text
+);
+
+-- 3. Ayudantes
+create or replace function a_monto(t text) returns numeric language sql immutable as $$
+  select nullif(regexp_replace(regexp_replace(trim(coalesce(t,&#x27;&#x27;)), &#x27;[.,]\d{2}$&#x27;, &#x27;&#x27;), &#x27;\D&#x27;, &#x27;&#x27;, &#x27;g&#x27;), &#x27;&#x27;)::numeric
+$$;
+create or replace function pesos(n numeric) returns text language sql immutable as $$
+  select &#x27;$&#x27; || replace(to_char(coalesce(n,0), &#x27;FM999G999G999G999&#x27;), &#x27;,&#x27;, &#x27;.&#x27;)
+$$;
+create or replace function solo_numeros(t text) returns text language sql immutable as $$
+  select regexp_replace(coalesce(t,&#x27;&#x27;), &#x27;\D&#x27;, &#x27;&#x27;, &#x27;g&#x27;)
+$$;
+
+-- 4. Registrar un movimiento del banco (lo llama Make con lo que Gemini leyó del SMS o correo)
+create or replace function registrar_movimiento(datos jsonb, texto text default null)
+returns jsonb language plpgsql security definer set search_path = public as $$
+declare v_monto numeric := a_monto(datos-&gt;&gt;&#x27;monto&#x27;); v_id bigint; v_msg text;
+begin
+  if v_monto is null or v_monto &lt;= 0 then
+    v_msg := &#x27;No encontré un monto en ese mensaje del banco. No se registró nada.&#x27;;
+    return jsonb_build_object(&#x27;estado&#x27;,&#x27;Sin monto&#x27;,&#x27;mensaje&#x27;,v_msg,&#x27;mensaje_json&#x27;,to_jsonb(v_msg)::text);
+  end if;
+  insert into movimientos_banco(fecha,hora,monto,banco,referencia,remitente,texto_original)
+  values (coalesce(nullif(datos-&gt;&gt;&#x27;fecha&#x27;,&#x27;&#x27;)::date, hoy_col()), nullif(datos-&gt;&gt;&#x27;hora&#x27;,&#x27;&#x27;), v_monto,
+          nullif(datos-&gt;&gt;&#x27;banco&#x27;,&#x27;&#x27;), nullif(trim(datos-&gt;&gt;&#x27;referencia&#x27;),&#x27;&#x27;), nullif(datos-&gt;&gt;&#x27;remitente&#x27;,&#x27;&#x27;), texto)
+  returning id into v_id;
+  v_msg := &#x27;Movimiento registrado: &#x27; || pesos(v_monto) || coalesce(&#x27; de &#x27; || nullif(datos-&gt;&gt;&#x27;remitente&#x27;,&#x27;&#x27;), &#x27;&#x27;) || &#x27;.&#x27;;
+  return jsonb_build_object(&#x27;estado&#x27;,&#x27;Registrado&#x27;,&#x27;id&#x27;,v_id,&#x27;mensaje&#x27;,v_msg,&#x27;mensaje_json&#x27;,to_jsonb(v_msg)::text);
+end $$;
+
+-- 5. Validar un comprobante (lo llama Make con lo que Gemini leyó de la foto)
+create or replace function validar_comprobante(datos jsonb, telefono text)
+returns jsonb language plpgsql security definer set search_path = public as $$
+declare
+  v_tel   text := solo_numeros(telefono);
+  v_monto numeric := a_monto(datos-&gt;&gt;&#x27;monto&#x27;);
+  v_fecha date;
+  v_ref   text := nullif(lower(trim(coalesce(datos-&gt;&gt;&#x27;referencia&#x27;,&#x27;&#x27;))), &#x27;&#x27;);
+  v_prev  comprobantes%rowtype;
+  v_mov   movimientos_banco%rowtype;
+  v_estado text; v_msg text;
+begin
+  begin v_fecha := nullif(datos-&gt;&gt;&#x27;fecha&#x27;,&#x27;&#x27;)::date; exception when others then v_fecha := null; end;
+  v_fecha := coalesce(v_fecha, hoy_col());
+
+  if not exists (select 1 from equipo e where e.telefono = v_tel) then
+    v_estado := &#x27;No autorizado&#x27;;
+    v_msg := &#x27;Este número no está autorizado para validar pagos.&#x27;;
+  elsif coalesce(datos-&gt;&gt;&#x27;es_comprobante&#x27;,&#x27;true&#x27;) = &#x27;false&#x27; or v_monto is null then
+    v_estado := &#x27;Ilegible&#x27;;
+    v_msg := &#x27;No pude leer un comprobante en esa imagen. Envía una foto clara y completa del comprobante.&#x27;;
+  else
+    select * into v_prev from comprobantes c
+      where v_ref is not null and lower(c.referencia) = v_ref and c.estado = &#x27;Confirmado&#x27;
+      order by c.id limit 1;
+    if found then
+      v_estado := &#x27;Ya usado&#x27;;
+      v_msg := &#x27;⚠️ YA USADO. Este comprobante (ref. &#x27; || v_prev.referencia || &#x27;) ya se validó el &#x27;
+            || to_char(v_prev.creado at time zone &#x27;America/Bogota&#x27;, &#x27;DD/MM &quot;a las&quot; HH12:MI am&#x27;)
+            || coalesce(&#x27; desde el número &#x27; || v_prev.telefono, &#x27;&#x27;) || &#x27;. No entregues el pedido.&#x27;;
+    else
+      select * into v_mov from movimientos_banco m
+        where not m.usado and m.monto = v_monto and m.fecha between v_fecha - 1 and v_fecha + 1
+        order by (v_ref is not null and m.referencia is not null
+                  and (lower(m.referencia) like &#x27;%&#x27; || right(v_ref,4) || &#x27;%&#x27; or v_ref like &#x27;%&#x27; || right(lower(m.referencia),4) || &#x27;%&#x27;)) desc,
+                 abs(m.fecha - v_fecha), m.id
+        limit 1 for update skip locked;
+      if found then
+        update movimientos_banco set usado = true where id = v_mov.id;
+        v_estado := &#x27;Confirmado&#x27;;
+        v_msg := &#x27;✅ CONFIRMADO. Entraron &#x27; || pesos(v_mov.monto) || &#x27; el &#x27; || to_char(v_mov.fecha,&#x27;DD/MM&#x27;)
+              || coalesce(&#x27; a las &#x27; || v_mov.hora, &#x27;&#x27;) || coalesce(&#x27; de &#x27; || v_mov.remitente, &#x27;&#x27;)
+              || &#x27;. Puedes entregar el pedido.&#x27;;
+      else
+        v_estado := &#x27;Sospechoso&#x27;;
+        v_msg := &#x27;❌ NO HA ENTRADO. No hay ninguna transferencia de &#x27; || pesos(v_monto) || &#x27; del &#x27; || to_char(v_fecha,&#x27;DD/MM&#x27;)
+              || &#x27; en la cuenta. No entregues el pedido. Si el cliente insiste, espera 5 minutos y reenvía la foto.&#x27;;
+      end if;
+    end if;
+  end if;
+
+  begin
+    insert into comprobantes(telefono,monto,fecha,hora,banco,referencia,estado,movimiento_id,detalle)
+    values (v_tel, v_monto, v_fecha, nullif(datos-&gt;&gt;&#x27;hora&#x27;,&#x27;&#x27;), nullif(datos-&gt;&gt;&#x27;banco&#x27;,&#x27;&#x27;),
+            nullif(trim(datos-&gt;&gt;&#x27;referencia&#x27;),&#x27;&#x27;), v_estado, v_mov.id, v_msg);
+  exception when unique_violation then
+    v_estado := &#x27;Ya usado&#x27;;
+    v_msg := &#x27;⚠️ YA USADO. Esa referencia acaba de validarse con otra foto. No entregues el pedido.&#x27;;
+    insert into comprobantes(telefono,monto,fecha,referencia,estado,detalle)
+    values (v_tel, v_monto, v_fecha, datos-&gt;&gt;&#x27;referencia&#x27;, v_estado, v_msg);
+  end;
+  return jsonb_build_object(&#x27;estado&#x27;,v_estado,&#x27;mensaje&#x27;,v_msg,&#x27;mensaje_json&#x27;,to_jsonb(v_msg)::text);
+end $$;
+
+-- 6. Cierre de caja del día
+create or replace function cierre_caja(p_fecha date default hoy_col())
+returns jsonb language plpgsql security definer set search_path = public as $$
+declare
+  ing numeric; n_ok int; n_sos int; n_usado int; egr numeric; n_egr int; sin_comp numeric; n_sin int; det text; v_msg text;
+begin
+  select coalesce(sum(monto),0), count(*) into ing, n_ok from comprobantes
+    where estado=&#x27;Confirmado&#x27; and (creado at time zone &#x27;America/Bogota&#x27;)::date = p_fecha;
+  select count(*) filter (where estado=&#x27;Sospechoso&#x27;), count(*) filter (where estado=&#x27;Ya usado&#x27;) into n_sos, n_usado
+    from comprobantes where (creado at time zone &#x27;America/Bogota&#x27;)::date = p_fecha;
+  select coalesce(sum(monto),0), count(*) into egr, n_egr from egresos where fecha = p_fecha;
+  select string_agg(&#x27;• &#x27; || pesos(monto) || &#x27; &#x27; || coalesce(concepto,&#x27;&#x27;), E&#x27;\n&#x27; order by id) into det from egresos where fecha = p_fecha;
+  select coalesce(sum(monto),0), count(*) into sin_comp, n_sin from movimientos_banco where fecha = p_fecha and not usado;
+  v_msg := &#x27;🧾 CIERRE DE CAJA &#x27; || to_char(p_fecha,&#x27;DD/MM/YYYY&#x27;) || E&#x27;\n\n&#x27;
+        || &#x27;Ingresos validados: &#x27; || pesos(ing) || &#x27; (&#x27; || n_ok || &#x27; transferencias)&#x27; || E&#x27;\n&#x27;
+        || &#x27;Egresos: &#x27; || pesos(egr) || &#x27; (&#x27; || n_egr || &#x27;)&#x27; || coalesce(E&#x27;\n&#x27; || det, &#x27;&#x27;) || E&#x27;\n&#x27;
+        || &#x27;Neto: &#x27; || pesos(ing - egr) || E&#x27;\n\n&#x27;
+        || &#x27;Alertas: &#x27; || n_sos || &#x27; sospechosos · &#x27; || n_usado || &#x27; reusados&#x27; || E&#x27;\n&#x27;
+        || &#x27;Entró al banco sin comprobante: &#x27; || pesos(sin_comp) || &#x27; (&#x27; || n_sin || &#x27;)&#x27;;
+  return jsonb_build_object(&#x27;ingresos&#x27;,ing,&#x27;egresos&#x27;,egr,&#x27;neto&#x27;,ing-egr,&#x27;mensaje&#x27;,v_msg,&#x27;mensaje_json&#x27;,to_jsonb(v_msg)::text);
+end $$;
+
+-- 7. Mensajes de texto del equipo: egresos, cierre o ayuda
+create or replace function procesar_texto(texto text, telefono text)
+returns jsonb language plpgsql security definer set search_path = public as $$
+declare t text := lower(trim(coalesce(texto,&#x27;&#x27;))); v_tel text := solo_numeros(telefono);
+        v_monto numeric; v_conc text; v_msg text;
+begin
+  if not exists (select 1 from equipo e where e.telefono = v_tel) then
+    v_msg := &#x27;Este número no está autorizado.&#x27;;
+  elsif t like &#x27;egreso%&#x27; then
+    v_monto := a_monto(substring(t from &#x27;\d[\d.,]*&#x27;));
+    v_conc := trim(regexp_replace(substring(texto from &#x27;(?i)egreso\s*\$?\s*[\d.,]+\s*(.*)$&#x27;), &#x27;\s+&#x27;, &#x27; &#x27;, &#x27;g&#x27;));
+    if v_monto is null then
+      v_msg := &#x27;Escribe el egreso así: egreso 25000 domicilio&#x27;;
+    else
+      insert into egresos(telefono,monto,concepto) values (v_tel, v_monto, nullif(v_conc,&#x27;&#x27;));
+      v_msg := &#x27;Egreso registrado: &#x27; || pesos(v_monto) || coalesce(&#x27; · &#x27; || nullif(v_conc,&#x27;&#x27;), &#x27;&#x27;) || &#x27;.&#x27;;
+    end if;
+  elsif t like &#x27;cierre%&#x27; then
+    return cierre_caja();
+  else
+    v_msg := E&#x27;Hola 👋 Soy el validador de pagos.\n• Envía la FOTO del comprobante para validarlo.\n• Escribe: egreso 25000 domicilio\n• Escribe: cierre&#x27;;
+  end if;
+  return jsonb_build_object(&#x27;mensaje&#x27;,v_msg,&#x27;mensaje_json&#x27;,to_jsonb(v_msg)::text);
+end $$;
+
+-- 8. Seguridad
+alter table equipo            enable row level security;
+alter table movimientos_banco enable row level security;
+alter table comprobantes      enable row level security;
+alter table egresos           enable row level security;
+create policy &quot;panel&quot; on equipo            for all to authenticated using (true) with check (true);
+create policy &quot;panel&quot; on movimientos_banco for all to authenticated using (true) with check (true);
+create policy &quot;panel&quot; on comprobantes      for select to authenticated using (true);
+create policy &quot;panel&quot; on egresos           for all to authenticated using (true) with check (true);
+revoke execute on function registrar_movimiento(jsonb,text), validar_comprobante(jsonb,text),
+  cierre_caja(date), procesar_texto(text,text) from public, anon;
+grant execute on function cierre_caja(date) to authenticated;
+</pre>
+</section>
+
+<!-- 7 PRUEBA SQL -->
+<section class="slide">
+  <p class="eyebrow">Ahora tú · Comprueba la lógica sin WhatsApp · 10 min</p>
+  <h2>Prueba el cerebro antes de conectar nada.</h2>
+  <div class="cols" style="grid-template-columns:1fr 470px;gap:36px">
+    <div style="display:flex;flex-direction:column;min-height:0">
+      <button class="copy" data-copy="prueba" style="margin-bottom:12px">Copiar la prueba</button>
+<pre class="code" id="prueba" style="font-size:15px">-- 1. Entra una transferencia al banco
+select registrar_movimiento('{"monto":150000,"fecha":"2026-12-11","hora":"10:42","referencia":"PRUEBA-1","remitente":"LAURA GOMEZ"}');
+
+-- 2. Llega el comprobante (cambia el número por el tuyo)
+select validar_comprobante('{"monto":150000,"fecha":"2026-12-11","referencia":"PRUEBA-1"}', '573001234567');
+
+-- 3. Alguien manda el mismo comprobante otra vez
+select validar_comprobante('{"monto":150000,"fecha":"2026-12-11","referencia":"PRUEBA-1"}', '573001234567');
+
+-- 4. Un comprobante de plata que nunca entró
+select validar_comprobante('{"monto":999000,"fecha":"2026-12-11","referencia":"FALSO-9"}', '573001234567');</pre>
+    </div>
+    <div class="do">
+      <p class="lbl">Lo que debe salir</p>
+      <ol>
+        <li>Movimiento registrado: $150.000 de LAURA GOMEZ.</li>
+        <li>✅ CONFIRMADO. Entraron $150.000…</li>
+        <li>⚠️ YA USADO. Este comprobante ya se validó…</li>
+        <li>❌ NO HA ENTRADO. No hay ninguna transferencia de $999.000…</li>
+      </ol>
+      <p class="note">Si funciona aquí, funciona en WhatsApp. Lo que falta es solo el cable.</p>
+    </div>
+  </div>
+</section>
+
+<!-- 8 LLAVES -->
+<section class="slide">
+  <p class="eyebrow">Ahora tú · Paso 2 · Las llaves · 10 min</p>
+  <h2>Abre un bloc de notas y guarda tres datos.</h2>
+  <div class="cols">
+    <div class="do">
+      <p class="lbl">Paso a paso <span>10 min</span></p>
+      <ol>
+        <li><b>URL de Supabase:</b> botón <kbd>Connect</kbd> arriba, o <kbd>Project Settings</kbd> → <kbd>Data API</kbd>. Empieza por https:// y termina en .supabase.co</li>
+        <li><b>Llave secreta de Supabase:</b> <kbd>Project Settings</kbd> → <kbd>API Keys</kbd> → <b>Secret key</b> (empieza por <b>sb_secret_</b>) → copiar.</li>
+        <li><b>Clave de Gemini:</b> <b>aistudio.google.com</b> → <kbd>Get API key</kbd> → <kbd>Create API key</kbd>. Empieza por <b>AIza</b>.</li>
+      </ol>
+    </div>
+    <div class="stack">
+      <div class="ex" style="border-color:var(--coral)"><p class="lbl">La llave secreta abre toda tu base</p><p>Solo va dentro de Make, que la guarda del lado del servidor. Nunca en una página web, nunca en ChatGPT, nunca por WhatsApp. Si se filtra, en esa misma pantalla la borras y creas otra.</p></div>
+    </div>
+  </div>
+</section>
+
+<!-- 9 WHAPI -->
+<section class="slide">
+  <p class="eyebrow">Ahora tú · Paso 3 · WhatsApp con Whapi · 20 min</p>
+  <h2>Conecta el número del validador.</h2>
+  <div class="cols">
+    <div class="do">
+      <p class="lbl">Paso a paso <span>20 min</span></p>
+      <ol>
+        <li>Entra a <b>whapi.cloud</b> y crea tu cuenta con tu correo.</li>
+        <li>En el panel verás un canal de prueba (Sandbox). Ábrelo.</li>
+        <li>En el celular del <b>número secundario</b>: WhatsApp → <kbd>Dispositivos vinculados</kbd> → <kbd>Vincular un dispositivo</kbd> → escanea el QR de Whapi.</li>
+        <li>Cuando diga conectado, copia el <b>Token</b> del canal a tu bloc de notas.</li>
+        <li>En la configuración del canal, si existe la opción <b>Auto Download</b> de medios, actívala para imágenes.</li>
+      </ol>
+    </div>
+    <div class="stack">
+      <div class="ex"><p class="lbl">Qué significa</p><p>El número secundario queda como “el validador”. Todo lo que le escriban llega a Whapi, y Whapi se lo pasa a Make.</p></div>
+      <p class="note">El plan de prueba de Whapi tiene límites de mensajes por día. Alcanzan para la clase. Los nombres de los menús pueden variar un poco.</p>
+    </div>
+  </div>
+</section>
+
+<!-- 10 MAKE ESCENARIO 1 -->
+<section class="slide">
+  <p class="eyebrow">Ahora tú · Paso 4 · Make: movimientos del banco · 25 min</p>
+  <h2>Escenario 1: la plata que entra.</h2>
+  <div class="cols">
+    <div class="do">
+      <p class="lbl">Paso a paso <span>25 min</span></p>
+      <ol>
+        <li>Descarga el plano 1. En <b>make.com</b>: <kbd>Scenarios</kbd> → <kbd>Create a new scenario</kbd> → <kbd>…</kbd> → <kbd>Import Blueprint</kbd> → <kbd>Save</kbd>.</li>
+        <li>Círculo <b>1</b>: <kbd>Create a webhook</kbd>, nombre <b>banco</b>, <kbd>Save</kbd>. Copia la dirección a tu bloc de notas.</li>
+        <li>Círculo <b>2 · CONFIGURACIÓN</b>: reemplaza los tres textos “PEGA…” por tu clave de Gemini, tu URL y tu llave secreta de Supabase.</li>
+        <li>Guarda y activa el interruptor en <b>Immediately as data arrives</b>.</li>
+      </ol>
+    </div>
+    <div class="stack">
+      <div class="ex"><p class="lbl">Los planos</p><p><a class="copy" href="pagos/validador-1-movimientos.json" download style="display:inline-block;text-decoration:none">Plano 1 · Movimientos</a> <a class="copy" href="pagos/validador-2-whatsapp.json" download style="display:inline-block;text-decoration:none">Plano 2 · WhatsApp</a></p></div>
+      <p class="note">Las claves van una sola vez, en el círculo 2. Todos los demás círculos las toman de ahí.</p>
+    </div>
+  </div>
+</section>
+
+<!-- 11 PROBAR ESCENARIO 1 -->
+<section class="slide">
+  <p class="eyebrow">Ahora tú · Prueba el escenario 1 · 10 min</p>
+  <h2>Simula los SMS del banco desde el navegador.</h2>
+  <div class="cols" style="grid-template-columns:1fr 460px;gap:36px">
+    <div class="stack">
+      <p>Pega en la barra del navegador tu dirección del webhook <b>banco</b>, agrega <b>?texto=</b> y pega el SMS. Repite con los tres:</p>
+      <div class="row" style="gap:8px"><button class="copy" data-copy="sms1">SMS 1</button><button class="copy" data-copy="sms2">SMS 2</button><button class="copy" data-copy="sms3">SMS 3</button></div>
+      <pre class="code" style="font-size:16px;flex:none">https://hook.us1.make.com/abc123?texto=Banco de Práctica: Recibiste una transferencia por $150.000 de LAURA GOMEZ el 11/12/2026 a las 10:42. Ref 48213977.</pre>
+      <p class="note">Si sale “Accepted”, el escenario está apagado: actívalo y recarga.</p>
+    </div>
+    <div class="do">
+      <p class="lbl">Lo que debe salir</p>
+      <ol>
+        <li>Movimiento registrado: $150.000 de LAURA GOMEZ.</li>
+        <li>Movimiento registrado: $86.500 de JORGE RIOS.</li>
+        <li>Movimiento registrado: $45.000 de ANA TORO.</li>
+      </ol>
+      <p class="note">En Supabase → <kbd>Table Editor</kbd> → <b>movimientos_banco</b> deben aparecer los tres.</p>
+    </div>
+  </div>
+<pre id="sms1" hidden>Banco de Práctica: Recibiste una transferencia por $150.000 de LAURA GOMEZ el 11/12/2026 a las 10:42. Ref 48213977.</pre>
+<pre id="sms2" hidden>Banco de Práctica: Recibiste una transferencia por $86.500 de JORGE RIOS el 11/12/2026 a las 11:05. Ref 55120804.</pre>
+<pre id="sms3" hidden>Banco de Práctica: Recibiste una transferencia por $45.000 de ANA TORO el 11/12/2026 a las 11:30. Ref 61002457.</pre>
+</section>
+
+<!-- 12 MAKE ESCENARIO 2 -->
+<section class="slide">
+  <p class="eyebrow">Ahora tú · Paso 5 · Make: el validador · 25 min</p>
+  <h2>Escenario 2: WhatsApp que valida.</h2>
+  <div class="cols">
+    <div class="do">
+      <p class="lbl">Paso a paso <span>25 min</span></p>
+      <ol>
+        <li>Importa el plano 2 en un escenario nuevo, igual que el anterior.</li>
+        <li>Círculo <b>1</b>: <kbd>Create a webhook</kbd>, nombre <b>whatsapp</b>. Copia la dirección.</li>
+        <li>Círculo <b>2</b>: pega tus 4 datos: Gemini, URL de Supabase, llave secreta y token de Whapi.</li>
+        <li>Guarda y activa <b>Immediately as data arrives</b>.</li>
+        <li>En Whapi, en la configuración del canal → <b>Webhooks</b>: pega la dirección de Make, método <b>POST</b>, evento <b>messages</b>. Guarda.</li>
+      </ol>
+    </div>
+    <div class="stack">
+      <div class="ex"><p class="lbl">Qué hace el escenario</p><p>El círculo 3 separa el camino: si llega una <b>foto</b>, la descarga, Gemini la lee y Supabase la valida. Si llega un <b>texto</b>, Supabase registra el egreso, da el cierre o responde la ayuda.</p></div>
+      <p class="note">El escenario ignora los mensajes que envía el propio validador. Así no se responde a sí mismo en un ciclo infinito.</p>
+    </div>
+  </div>
+</section>
+
+<!-- 13 PRUEBAS -->
+<section class="slide">
+  <p class="eyebrow">Ahora tú · La prueba de verdad · 20 min</p>
+  <h2>Mándale los comprobantes al validador.</h2>
+  <div class="cols">
+    <div class="stack">
+      <p>Descarga los comprobantes de práctica en tu celular personal (el que autorizaste en el paso 1) y envíalos por WhatsApp al número del validador, en este orden:</p>
+      <div class="row" style="gap:8px;flex-wrap:wrap">
+        <a class="copy" href="pagos/comprobante-1.png" download style="text-decoration:none">Comprobante 1</a>
+        <a class="copy" href="pagos/comprobante-2.png" download style="text-decoration:none">Comprobante 2</a>
+        <a class="copy" href="pagos/comprobante-3.png" download style="text-decoration:none">Comprobante 3</a>
+      </div>
+      <p class="note">Son de un banco ficticio y dicen “ejemplo”. Sirven solo para practicar.</p>
+    </div>
+    <div class="do">
+      <p class="lbl">Lo que debe responder</p>
+      <ol>
+        <li>Comprobante 1 ($150.000) → ✅ CONFIRMADO</li>
+        <li>Comprobante 1 otra vez → ⚠️ YA USADO</li>
+        <li>Comprobante 2 ($230.000) → ❌ NO HA ENTRADO</li>
+        <li>Comprobante 3 ($86.500) → ✅ CONFIRMADO</li>
+        <li>Escribe: <b>egreso 25000 domicilio</b> → Egreso registrado</li>
+        <li>Escribe: <b>cierre</b> → ingresos $236.500, egresos $25.000, neto $211.500 y $45.000 que entró sin comprobante.</li>
+      </ol>
+    </div>
+  </div>
+</section>
+
+<!-- 14 DIAGNÓSTICO -->
+<section class="slide">
+  <p class="eyebrow">Si algo falla · Diagnóstico</p>
+  <h2>Revisa en Make → History, círculo por círculo.</h2>
+  <table>
+    <tr><th>Síntoma</th><th>Causa probable</th><th>Arreglo</th></tr>
+    <tr><td>No pasa nada en Make</td><td style="white-space:normal">Escenario apagado o webhook mal pegado en Whapi</td><td style="white-space:normal">Activa el escenario y revisa la dirección en Webhooks de Whapi</td></tr>
+    <tr><td>Círculo 4 (foto) en rojo</td><td style="white-space:normal">Whapi no entregó el enlace de la imagen</td><td style="white-space:normal">Activa Auto Download de medios en el canal de Whapi</td></tr>
+    <tr><td>Círculo de Gemini en rojo: 400 o 403</td><td style="white-space:normal">Clave de Gemini mal pegada</td><td style="white-space:normal">Vuelve a pegarla en el círculo 2, sin espacios</td></tr>
+    <tr><td>Círculo de Supabase en rojo: 401</td><td style="white-space:normal">Usaste la llave publishable o quedó mal la URL</td><td style="white-space:normal">Pega la <b>secret key</b> (sb_secret_…) y revisa la URL</td></tr>
+    <tr><td>Responde “número no autorizado”</td><td style="white-space:normal">Tu número no está en la tabla equipo</td><td style="white-space:normal">Agrégalo con 57 y solo números (paso 1)</td></tr>
+    <tr><td>Siempre ❌ aunque el SMS esté</td><td style="white-space:normal">El monto o la fecha que leyó Gemini no coinciden</td><td style="white-space:normal">Mira la tabla comprobantes: qué monto y fecha quedaron</td></tr>
+  </table>
+</section>
+
+<!-- 15 SMS REAL -->
+<section class="slide">
+  <p class="eyebrow">Ahora tú · Paso 6 · Tu banco real · 15 min</p>
+  <h2>Que los SMS de tu banco lleguen solos.</h2>
+  <div class="cols">
+    <div class="do">
+      <p class="lbl">En iPhone · Atajos</p>
+      <ol>
+        <li>App <b>Atajos</b> → <kbd>Automatización</kbd> → <kbd>Nueva</kbd> → <kbd>Mensaje</kbd>.</li>
+        <li>Remitente: el de tu banco. El mensaje contiene: <b>Recibiste</b> (o la palabra que use tu banco). Marca <b>Ejecutar inmediatamente</b>.</li>
+        <li>Acción: <b>Obtener contenido de la URL</b>, con tu webhook <b>banco</b> + <b>?texto=</b> + la variable <b>Mensaje</b>.</li>
+      </ol>
+      <p class="lbl" style="margin-top:16px">En Android</p>
+      <ol>
+        <li>Instala una app de reenvío de SMS a webhook (busca “SMS forwarder webhook”).</li>
+        <li>Filtra por el remitente del banco y envía a tu webhook <b>banco</b> con el parámetro <b>texto</b>.</li>
+      </ol>
+    </div>
+    <div class="stack">
+      <div class="ex"><p class="lbl">¿Tu banco manda correos?</p><p>En Make, agrega un escenario con Gmail → <b>Watch emails</b> filtrado por el remitente del banco, y conéctalo a los mismos círculos 3, 4 y 5 del escenario 1.</p></div>
+      <p class="note">Hazlo con el celular que recibe los SMS de la cuenta de la droguería. Revisa con tu banco qué alertas tienes activas: sin alerta por cada transferencia recibida, el validador no tiene con qué cruzar.</p>
+    </div>
+  </div>
+</section>
+
+<!-- 16 PANEL -->
+<section class="slide">
+  <p class="eyebrow">Ahora tú · Paso 7 · El panel del dueño · 10 min</p>
+  <h2>Todo el día en una pantalla.</h2>
+  <div class="cols">
+    <div class="do">
+      <p class="lbl">Paso a paso <span>10 min</span></p>
+      <ol>
+        <li>Supabase → <kbd>Authentication</kbd> → <kbd>Users</kbd> → <kbd>Add user</kbd>, con <b>Auto Confirm User</b>.</li>
+        <li>Copia la llave <b>publishable</b> (no la secreta).</li>
+        <li>Abre el panel, escribe URL, llave publishable, correo y contraseña.</li>
+        <li>Revisa: Hoy, Comprobantes, Banco, Egresos y Equipo. Desde Equipo autorizas a más personas.</li>
+      </ol>
+      <a class="copy" href="pagos-panel.html" target="_blank" style="text-decoration:none;display:inline-block;margin-top:14px">Abrir el panel de pagos</a>
+    </div>
+    <div class="stack">
+      <div class="ex"><p class="lbl">Lo que ve el dueño</p><p>Ingresos validados, egresos, neto, comprobantes sospechosos y reusados, y la plata que entró al banco sin que nadie mandara comprobante. Botón para ver y copiar el cierre de caja.</p></div>
+      <p class="note">También tiene un modo de ejemplo para verlo sin conectarse.</p>
+    </div>
+  </div>
+</section>
+
+<!-- 17 REGLAS -->
+<section class="slide dark">
+  <p class="eyebrow">Antes de usarlo con plata de verdad</p>
+  <h2>Cinco reglas para un validador confiable.</h2>
+  <div class="cols even" style="gap:48px">
+    <table style="align-self:start">
+      <tr><td>1</td><td style="white-space:normal;font-weight:400"><b>Si dice ❌, no se entrega.</b> Sin excepciones, aunque el cliente muestre el celular.</td></tr>
+      <tr><td>2</td><td style="white-space:normal;font-weight:400"><b>Solo números autorizados.</b> Cada persona del equipo, con su número en la tabla equipo.</td></tr>
+      <tr><td>3</td><td style="white-space:normal;font-weight:400"><b>La llave secreta, solo en Make.</b> Nunca en el panel ni en un chat.</td></tr>
+    </table>
+    <table style="align-self:start">
+      <tr><td>4</td><td style="white-space:normal;font-weight:400"><b>Revisa “entró sin comprobante”.</b> Es plata de un cliente que quizá no recibió su pedido.</td></tr>
+      <tr><td>5</td><td style="white-space:normal;font-weight:400"><b>Del piloto al negocio real:</b> pasa de Whapi a la API oficial de WhatsApp de Meta.</td></tr>
+    </table>
+  </div>
+</section>
+
+<!-- 18 CIERRE -->
+<section class="slide coral">
+  <p class="eyebrow">Para llevar</p>
+  <div class="cols" style="grid-template-columns:1fr 300px;align-items:center">
+    <div>
+      <h1 style="font-size:74px">La IA lee. La base decide. Tú entregas tranquilo.</h1>
+      <p class="lead" style="margin-top:28px">Construiste un sistema que cruza cada comprobante con la plata real, bloquea los reciclados y te cierra la caja. Eso es automatizar de verdad.</p>
+    </div>
+    <div><div class="qr" style="width:260px;padding:16px"><svg  version="1.1" viewBox="0 0 27 27" xmlns="http://www.w3.org/2000/svg"><path d="M1,1H2V2H1zM2,1H3V2H2zM3,1H4V2H3zM4,1H5V2H4zM5,1H6V2H5zM6,1H7V2H6zM7,1H8V2H7zM9,1H10V2H9zM10,1H11V2H10zM11,1H12V2H11zM13,1H14V2H13zM14,1H15V2H14zM17,1H18V2H17zM19,1H20V2H19zM20,1H21V2H20zM21,1H22V2H21zM22,1H23V2H22zM23,1H24V2H23zM24,1H25V2H24zM25,1H26V2H25zM1,2H2V3H1zM7,2H8V3H7zM10,2H11V3H10zM11,2H12V3H11zM17,2H18V3H17zM19,2H20V3H19zM25,2H26V3H25zM1,3H2V4H1zM3,3H4V4H3zM4,3H5V4H4zM5,3H6V4H5zM7,3H8V4H7zM9,3H10V4H9zM11,3H12V4H11zM12,3H13V4H12zM14,3H15V4H14zM15,3H16V4H15zM17,3H18V4H17zM19,3H20V4H19zM21,3H22V4H21zM22,3H23V4H22zM23,3H24V4H23zM25,3H26V4H25zM1,4H2V5H1zM3,4H4V5H3zM4,4H5V5H4zM5,4H6V5H5zM7,4H8V5H7zM11,4H12V5H11zM13,4H14V5H13zM14,4H15V5H14zM17,4H18V5H17zM19,4H20V5H19zM21,4H22V5H21zM22,4H23V5H22zM23,4H24V5H23zM25,4H26V5H25zM1,5H2V6H1zM3,5H4V6H3zM4,5H5V6H4zM5,5H6V6H5zM7,5H8V6H7zM10,5H11V6H10zM11,5H12V6H11zM12,5H13V6H12zM13,5H14V6H13zM14,5H15V6H14zM17,5H18V6H17zM19,5H20V6H19zM21,5H22V6H21zM22,5H23V6H22zM23,5H24V6H23zM25,5H26V6H25zM1,6H2V7H1zM7,6H8V7H7zM9,6H10V7H9zM14,6H15V7H14zM17,6H18V7H17zM19,6H20V7H19zM25,6H26V7H25zM1,7H2V8H1zM2,7H3V8H2zM3,7H4V8H3zM4,7H5V8H4zM5,7H6V8H5zM6,7H7V8H6zM7,7H8V8H7zM9,7H10V8H9zM11,7H12V8H11zM13,7H14V8H13zM15,7H16V8H15zM17,7H18V8H17zM19,7H20V8H19zM20,7H21V8H20zM21,7H22V8H21zM22,7H23V8H22zM23,7H24V8H23zM24,7H25V8H24zM25,7H26V8H25zM10,8H11V9H10zM11,8H12V9H11zM12,8H13V9H12zM13,8H14V9H13zM16,8H17V9H16zM17,8H18V9H17zM1,9H2V10H1zM3,9H4V10H3zM7,9H8V10H7zM8,9H9V10H8zM12,9H13V10H12zM13,9H14V10H13zM15,9H16V10H15zM16,9H17V10H16zM20,9H21V10H20zM23,9H24V10H23zM25,9H26V10H25zM4,10H5V11H4zM9,10H10V11H9zM12,10H13V11H12zM13,10H14V11H13zM15,10H16V11H15zM16,10H17V11H16zM19,10H20V11H19zM20,10H21V11H20zM22,10H23V11H22zM24,10H25V11H24zM25,10H26V11H25zM1,11H2V12H1zM2,11H3V12H2zM3,11H4V12H3zM4,11H5V12H4zM5,11H6V12H5zM6,11H7V12H6zM7,11H8V12H7zM8,11H9V12H8zM10,11H11V12H10zM11,11H12V12H11zM12,11H13V12H12zM15,11H16V12H15zM16,11H17V12H16zM18,11H19V12H18zM19,11H20V12H19zM22,11H23V12H22zM23,11H24V12H23zM25,11H26V12H25zM1,12H2V13H1zM5,12H6V13H5zM6,12H7V13H6zM8,12H9V13H8zM13,12H14V13H13zM17,12H18V13H17zM18,12H19V13H18zM20,12H21V13H20zM22,12H23V13H22zM1,13H2V14H1zM2,13H3V14H2zM4,13H5V14H4zM5,13H6V14H5zM7,13H8V14H7zM9,13H10V14H9zM11,13H12V14H11zM12,13H13V14H12zM13,13H14V14H13zM15,13H16V14H15zM16,13H17V14H16zM18,13H19V14H18zM19,13H20V14H19zM25,13H26V14H25zM2,14H3V15H2zM3,14H4V15H3zM6,14H7V15H6zM8,14H9V15H8zM10,14H11V15H10zM11,14H12V15H11zM15,14H16V15H15zM16,14H17V15H16zM19,14H20V15H19zM20,14H21V15H20zM24,14H25V15H24zM25,14H26V15H25zM1,15H2V16H1zM2,15H3V16H2zM6,15H7V16H6zM7,15H8V16H7zM8,15H9V16H8zM10,15H11V16H10zM11,15H12V16H11zM12,15H13V16H12zM14,15H15V16H14zM16,15H17V16H16zM22,15H23V16H22zM23,15H24V16H23zM25,15H26V16H25zM3,16H4V17H3zM4,16H5V17H4zM10,16H11V17H10zM11,16H12V17H11zM12,16H13V17H12zM13,16H14V17H13zM16,16H17V17H16zM17,16H18V17H17zM19,16H20V17H19zM20,16H21V17H20zM21,16H22V17H21zM22,16H23V17H22zM1,17H2V18H1zM2,17H3V18H2zM4,17H5V18H4zM6,17H7V18H6zM7,17H8V18H7zM8,17H9V18H8zM11,17H12V18H11zM12,17H13V18H12zM15,17H16V18H15zM17,17H18V18H17zM18,17H19V18H18zM19,17H20V18H19zM20,17H21V18H20zM21,17H22V18H21zM24,17H25V18H24zM9,18H10V19H9zM10,18H11V19H10zM11,18H12V19H11zM12,18H13V19H12zM14,18H15V19H14zM15,18H16V19H15zM17,18H18V19H17zM21,18H22V19H21zM25,18H26V19H25zM1,19H2V20H1zM2,19H3V20H2zM3,19H4V20H3zM4,19H5V20H4zM5,19H6V20H5zM6,19H7V20H6zM7,19H8V20H7zM9,19H10V20H9zM10,19H11V20H10zM11,19H12V20H11zM12,19H13V20H12zM13,19H14V20H13zM14,19H15V20H14zM15,19H16V20H15zM17,19H18V20H17zM19,19H20V20H19zM21,19H22V20H21zM25,19H26V20H25zM1,20H2V21H1zM7,20H8V21H7zM10,20H11V21H10zM13,20H14V21H13zM15,20H16V21H15zM17,20H18V21H17zM21,20H22V21H21zM25,20H26V21H25zM1,21H2V22H1zM3,21H4V22H3zM4,21H5V22H4zM5,21H6V22H5zM7,21H8V22H7zM10,21H11V22H10zM12,21H13V22H12zM15,21H16V22H15zM16,21H17V22H16zM17,21H18V22H17zM18,21H19V22H18zM19,21H20V22H19zM20,21H21V22H20zM21,21H22V22H21zM24,21H25V22H24zM1,22H2V23H1zM3,22H4V23H3zM4,22H5V23H4zM5,22H6V23H5zM7,22H8V23H7zM10,22H11V23H10zM11,22H12V23H11zM12,22H13V23H12zM15,22H16V23H15zM16,22H17V23H16zM18,22H19V23H18zM21,22H22V23H21zM23,22H24V23H23zM24,22H25V23H24zM1,23H2V24H1zM3,23H4V24H3zM4,23H5V24H4zM5,23H6V24H5zM7,23H8V24H7zM9,23H10V24H9zM10,23H11V24H10zM11,23H12V24H11zM12,23H13V24H12zM13,23H14V24H13zM14,23H15V24H14zM15,23H16V24H15zM17,23H18V24H17zM18,23H19V24H18zM20,23H21V24H20zM21,23H22V24H21zM22,23H23V24H22zM24,23H25V24H24zM25,23H26V24H25zM1,24H2V25H1zM7,24H8V25H7zM10,24H11V25H10zM17,24H18V25H17zM18,24H19V25H18zM19,24H20V25H19zM20,24H21V25H20zM21,24H22V25H21zM1,25H2V26H1zM2,25H3V26H2zM3,25H4V26H3zM4,25H5V26H4zM5,25H6V26H5zM6,25H7V26H6zM7,25H8V26H7zM9,25H10V26H9zM10,25H11V26H10zM11,25H12V26H11zM15,25H16V26H15zM17,25H18V26H17zM19,25H20V26H19zM22,25H23V26H22zM25,25H26V26H25z" id="qr-path" fill="#000000" fill-opacity="1" fill-rule="nonzero" stroke="none"/></svg></div><p style="font-size:21px;margin-top:10px;color:#fff"><b>Escríbeme por WhatsApp</b><br>302 249 0847</p></div>
+  </div>
+</section>
+
+</div>
+
+<div id="nav"><button id="prev" aria-label="Anterior">‹</button><button id="next" aria-label="Siguiente">›</button></div>
+
+<script>
+(function(){
+  const stage = document.getElementById('stage');
+  const slides = [...document.querySelectorAll('.slide')];
+  const total = slides.length;
+  let i = 0;
+
+  slides.forEach((s, k) => {
+    const f = document.createElement('div');
+    f.className = 'foot';
+    f.innerHTML = '<span>Validador de pagos · WhatsApp + Supabase</span><span>' + (k + 1) + ' / ' + total + '</span>';
+    s.appendChild(f);
+  });
+
+  function fit(){
+    const sc = Math.min(innerWidth / 1600, innerHeight / 900);
+    stage.style.transform = 'scale(' + sc + ')';
+    stage.style.left = (innerWidth - 1600 * sc) / 2 + 'px';
+    stage.style.top = (innerHeight - 900 * sc) / 2 + 'px';
+  }
+  function go(n){
+    i = Math.max(0, Math.min(total - 1, n));
+    slides.forEach((s, k) => s.classList.toggle('on', k === i));
+    try { history.replaceState(null, '', '#' + (i + 1)); } catch (e) {}
+  }
+  addEventListener('resize', fit);
+  addEventListener('keydown', e => {
+    if (['ArrowRight', 'PageDown', ' '].includes(e.key)) { e.preventDefault(); go(i + 1); }
+    if (['ArrowLeft', 'PageUp'].includes(e.key)) { e.preventDefault(); go(i - 1); }
+    if (e.key === 'Home') go(0);
+    if (e.key === 'End') go(total - 1);
+  });
+  document.getElementById('prev').onclick = () => go(i - 1);
+  document.getElementById('next').onclick = () => go(i + 1);
+
+  let x0 = null;
+  addEventListener('touchstart', e => { x0 = e.touches[0].clientX; }, {passive: true});
+  addEventListener('touchend', e => {
+    if (x0 === null) return;
+    const dx = e.changedTouches[0].clientX - x0;
+    if (Math.abs(dx) > 50) go(i + (dx < 0 ? 1 : -1));
+    x0 = null;
+  });
+
+  document.querySelectorAll('.copy').forEach(b => {
+    b.addEventListener('click', async () => {
+      const txt = document.getElementById(b.dataset.copy).textContent;
+      try { await navigator.clipboard.writeText(txt); }
+      catch (e) {
+        const t = document.createElement('textarea');
+        t.value = txt; document.body.appendChild(t); t.select();
+        document.execCommand('copy'); t.remove();
+      }
+      const old = b.textContent;
+      b.textContent = 'Copiado'; b.classList.add('ok');
+      setTimeout(() => { b.textContent = old; b.classList.remove('ok'); }, 1600);
+    });
+  });
+
+
+  fit();
+  let start = 1;
+  try { start = parseInt(location.hash.slice(1), 10) || 1; } catch (e) {}
+  go(start - 1);
+})();
+</script>
+</body>
+</html>

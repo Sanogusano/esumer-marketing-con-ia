@@ -1,0 +1,421 @@
+{
+  "name": "Validador 2 · WhatsApp",
+  "flow": [
+    {
+      "id": 1,
+      "module": "gateway:CustomWebHook",
+      "version": 1,
+      "parameters": {
+        "hook": null,
+        "maxResults": 1
+      },
+      "mapper": {},
+      "metadata": {
+        "designer": {
+          "x": 0,
+          "y": 0,
+          "name": "1. Llega el WhatsApp (Whapi)"
+        }
+      }
+    },
+    {
+      "id": 2,
+      "module": "util:SetVariables",
+      "version": 1,
+      "parameters": {},
+      "mapper": {
+        "variables": [
+          {
+            "name": "gemini_key",
+            "value": "PEGA_TU_CLAVE_DE_GEMINI"
+          },
+          {
+            "name": "supabase_url",
+            "value": "https://TU-PROYECTO.supabase.co"
+          },
+          {
+            "name": "supabase_key",
+            "value": "PEGA_TU_LLAVE_SECRETA_DE_SUPABASE"
+          },
+          {
+            "name": "whapi_token",
+            "value": "PEGA_TU_TOKEN_DE_WHAPI"
+          }
+        ],
+        "scope": "roundtrip"
+      },
+      "metadata": {
+        "designer": {
+          "x": 300,
+          "y": 0,
+          "name": "2. CONFIGURACIÓN: pega aquí tus claves"
+        }
+      }
+    },
+    {
+      "id": 3,
+      "module": "builtin:BasicRouter",
+      "version": 1,
+      "mapper": null,
+      "metadata": {
+        "designer": {
+          "x": 600,
+          "y": 0,
+          "name": "3. ¿Foto o texto?"
+        }
+      },
+      "routes": [
+        {
+          "flow": [
+            {
+              "id": 4,
+              "module": "http:ActionGetFile",
+              "version": 3,
+              "parameters": {
+                "handleErrors": false
+              },
+              "filter": {
+                "name": "Es una foto",
+                "conditions": [
+                  [
+                    {
+                      "a": "{{1.messages[].type}}",
+                      "b": "image",
+                      "o": "text:equal"
+                    },
+                    {
+                      "a": "{{1.messages[].from_me}}",
+                      "b": "false",
+                      "o": "text:equal"
+                    }
+                  ]
+                ]
+              },
+              "mapper": {
+                "url": "{{1.messages[].image.link}}",
+                "serializeUrl": false,
+                "method": "get",
+                "headers": [
+                  {
+                    "name": "Authorization",
+                    "value": "Bearer {{2.whapi_token}}"
+                  }
+                ],
+                "qs": [],
+                "shareCookies": false,
+                "ca": "",
+                "rejectUnauthorized": true,
+                "followRedirect": true,
+                "useQuerystring": false,
+                "gzip": true,
+                "useMtls": false,
+                "timeout": "",
+                "followAllRedirects": false
+              },
+              "metadata": {
+                "designer": {
+                  "x": 900,
+                  "y": -150,
+                  "name": "4. Descarga la foto"
+                }
+              }
+            },
+            {
+              "id": 5,
+              "module": "http:ActionSendData",
+              "version": 3,
+              "parameters": {
+                "handleErrors": false,
+                "useNewZLibDeCompress": true
+              },
+              "mapper": {
+                "url": "https://generativelanguage.googleapis.com/v1beta/models/gemini-flash-latest:generateContent",
+                "serializeUrl": false,
+                "method": "post",
+                "headers": [
+                  {
+                    "name": "x-goog-api-key",
+                    "value": "{{2.gemini_key}}"
+                  },
+                  {
+                    "name": "Content-Type",
+                    "value": "application/json"
+                  }
+                ],
+                "qs": [],
+                "bodyType": "raw",
+                "parseResponse": true,
+                "authUser": "",
+                "authPass": "",
+                "timeout": "",
+                "shareCookies": false,
+                "ca": "",
+                "rejectUnauthorized": true,
+                "followRedirect": true,
+                "useQuerystring": false,
+                "gzip": true,
+                "useMtls": false,
+                "contentType": "application/json",
+                "data": "{\"contents\":[{\"parts\":[{\"text\":\"Lee la imagen. Si es un comprobante de transferencia o de pago, extrae sus datos. Responde solo con un objeto JSON con estas claves: es_comprobante (true o false), monto (n\\u00famero entero en pesos, sin puntos ni signos), fecha (AAAA-MM-DD), hora (HH:MM en 24 horas), banco, referencia (c\\u00f3digo o n\\u00famero de la transacci\\u00f3n, como texto), remitente, destinatario. Si un dato no aparece, usa null. No inventes datos.\"},{\"inline_data\":{\"mime_type\":\"image/jpeg\",\"data\":\"{{base64(4.data)}}\"}}]}],\"generationConfig\":{\"responseMimeType\":\"application/json\",\"temperature\":0}}",
+                "followAllRedirects": false
+              },
+              "metadata": {
+                "designer": {
+                  "x": 1200,
+                  "y": -150,
+                  "name": "5. Gemini lee el comprobante"
+                }
+              }
+            },
+            {
+              "id": 6,
+              "module": "http:ActionSendData",
+              "version": 3,
+              "parameters": {
+                "handleErrors": false,
+                "useNewZLibDeCompress": true
+              },
+              "mapper": {
+                "url": "{{2.supabase_url}}/rest/v1/rpc/validar_comprobante",
+                "serializeUrl": false,
+                "method": "post",
+                "headers": [
+                  {
+                    "name": "apikey",
+                    "value": "{{2.supabase_key}}"
+                  },
+                  {
+                    "name": "Content-Type",
+                    "value": "application/json"
+                  }
+                ],
+                "qs": [],
+                "bodyType": "raw",
+                "parseResponse": true,
+                "authUser": "",
+                "authPass": "",
+                "timeout": "",
+                "shareCookies": false,
+                "ca": "",
+                "rejectUnauthorized": true,
+                "followRedirect": true,
+                "useQuerystring": false,
+                "gzip": true,
+                "useMtls": false,
+                "contentType": "application/json",
+                "data": "{\"datos\":{{5.data.candidates[].content.parts[].text}},\"telefono\":\"{{1.messages[].from}}\"}",
+                "followAllRedirects": false
+              },
+              "metadata": {
+                "designer": {
+                  "x": 1500,
+                  "y": -150,
+                  "name": "6. Supabase valida"
+                }
+              }
+            },
+            {
+              "id": 7,
+              "module": "http:ActionSendData",
+              "version": 3,
+              "parameters": {
+                "handleErrors": false,
+                "useNewZLibDeCompress": true
+              },
+              "mapper": {
+                "url": "https://gate.whapi.cloud/messages/text",
+                "serializeUrl": false,
+                "method": "post",
+                "headers": [
+                  {
+                    "name": "Authorization",
+                    "value": "Bearer {{2.whapi_token}}"
+                  },
+                  {
+                    "name": "Content-Type",
+                    "value": "application/json"
+                  }
+                ],
+                "qs": [],
+                "bodyType": "raw",
+                "parseResponse": true,
+                "authUser": "",
+                "authPass": "",
+                "timeout": "",
+                "shareCookies": false,
+                "ca": "",
+                "rejectUnauthorized": true,
+                "followRedirect": true,
+                "useQuerystring": false,
+                "gzip": true,
+                "useMtls": false,
+                "contentType": "application/json",
+                "data": "{\"to\":\"{{1.messages[].chat_id}}\",\"body\":{{6.data.mensaje_json}}}",
+                "followAllRedirects": false
+              },
+              "metadata": {
+                "designer": {
+                  "x": 1800,
+                  "y": -150,
+                  "name": "7. Responde por WhatsApp"
+                }
+              }
+            }
+          ]
+        },
+        {
+          "flow": [
+            {
+              "id": 8,
+              "module": "json:TransformToJSON",
+              "version": 1,
+              "parameters": {
+                "space": ""
+              },
+              "mapper": {
+                "object": "{{1.messages[].text.body}}"
+              },
+              "metadata": {
+                "designer": {
+                  "x": 900,
+                  "y": 150,
+                  "name": "8. Texto del equipo"
+                }
+              },
+              "filter": {
+                "name": "Es un texto",
+                "conditions": [
+                  [
+                    {
+                      "a": "{{1.messages[].type}}",
+                      "b": "text",
+                      "o": "text:equal"
+                    },
+                    {
+                      "a": "{{1.messages[].from_me}}",
+                      "b": "false",
+                      "o": "text:equal"
+                    }
+                  ]
+                ]
+              }
+            },
+            {
+              "id": 9,
+              "module": "http:ActionSendData",
+              "version": 3,
+              "parameters": {
+                "handleErrors": false,
+                "useNewZLibDeCompress": true
+              },
+              "mapper": {
+                "url": "{{2.supabase_url}}/rest/v1/rpc/procesar_texto",
+                "serializeUrl": false,
+                "method": "post",
+                "headers": [
+                  {
+                    "name": "apikey",
+                    "value": "{{2.supabase_key}}"
+                  },
+                  {
+                    "name": "Content-Type",
+                    "value": "application/json"
+                  }
+                ],
+                "qs": [],
+                "bodyType": "raw",
+                "parseResponse": true,
+                "authUser": "",
+                "authPass": "",
+                "timeout": "",
+                "shareCookies": false,
+                "ca": "",
+                "rejectUnauthorized": true,
+                "followRedirect": true,
+                "useQuerystring": false,
+                "gzip": true,
+                "useMtls": false,
+                "contentType": "application/json",
+                "data": "{\"texto\":{{8.json}},\"telefono\":\"{{1.messages[].from}}\"}",
+                "followAllRedirects": false
+              },
+              "metadata": {
+                "designer": {
+                  "x": 1200,
+                  "y": 150,
+                  "name": "9. Supabase: egreso, cierre o ayuda"
+                }
+              }
+            },
+            {
+              "id": 10,
+              "module": "http:ActionSendData",
+              "version": 3,
+              "parameters": {
+                "handleErrors": false,
+                "useNewZLibDeCompress": true
+              },
+              "mapper": {
+                "url": "https://gate.whapi.cloud/messages/text",
+                "serializeUrl": false,
+                "method": "post",
+                "headers": [
+                  {
+                    "name": "Authorization",
+                    "value": "Bearer {{2.whapi_token}}"
+                  },
+                  {
+                    "name": "Content-Type",
+                    "value": "application/json"
+                  }
+                ],
+                "qs": [],
+                "bodyType": "raw",
+                "parseResponse": true,
+                "authUser": "",
+                "authPass": "",
+                "timeout": "",
+                "shareCookies": false,
+                "ca": "",
+                "rejectUnauthorized": true,
+                "followRedirect": true,
+                "useQuerystring": false,
+                "gzip": true,
+                "useMtls": false,
+                "contentType": "application/json",
+                "data": "{\"to\":\"{{1.messages[].chat_id}}\",\"body\":{{9.data.mensaje_json}}}",
+                "followAllRedirects": false
+              },
+              "metadata": {
+                "designer": {
+                  "x": 1500,
+                  "y": 150,
+                  "name": "10. Responde por WhatsApp"
+                }
+              }
+            }
+          ]
+        }
+      ]
+    }
+  ],
+  "metadata": {
+    "instant": true,
+    "version": 1,
+    "scenario": {
+      "roundtrips": 1,
+      "maxErrors": 3,
+      "autoCommit": true,
+      "autoCommitTriggerLast": true,
+      "sequential": false,
+      "slots": null,
+      "confidential": true,
+      "dataloss": false,
+      "dlq": false,
+      "freshVariables": false
+    },
+    "designer": {
+      "orphans": []
+    }
+  }
+}

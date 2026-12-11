@@ -1,0 +1,121 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Panel de pagos · Validador</title>
+<script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script>
+<style>
+:root{--ink:#16161D;--paper:#F6F5F1;--white:#FFFFFC;--line:#DEDBD3;--muted:#5C5C66;--coral:#C23A18;--coral2:#FF5C39;--green:#1F7A4D;--amber:#B7791F}
+*{box-sizing:border-box;margin:0;padding:0}
+body{font-family:Calibri,Carlito,"Segoe UI",Arial,sans-serif;background:var(--paper);color:var(--ink);font-size:16px}
+header{background:var(--ink);color:#fff;padding:12px 18px;display:flex;align-items:center;gap:12px;flex-wrap:wrap}
+header h1{font:700 21px Cambria,Georgia,serif;flex:1}
+nav{display:flex;gap:6px;flex-wrap:wrap}
+nav button,.btn{background:#2E2E38;color:#fff;border:0;padding:9px 13px;font:700 14px inherit;font-family:inherit;border-radius:3px;cursor:pointer}
+nav button.on{background:var(--coral2)}.btn.pri{background:var(--coral)}.btn.lite{background:var(--white);color:var(--ink);border:1px solid var(--line)}
+.mode{font-size:12px;color:#B9B9C4}
+main{padding:18px;max-width:1150px;margin:auto}
+section{display:none}section.on{display:block}
+h2{font:700 21px Cambria,Georgia,serif;margin:4px 0 12px}
+.kpi{display:grid;grid-template-columns:repeat(auto-fit,minmax(160px,1fr));gap:10px;margin-bottom:16px}
+.kpi div{background:var(--white);border-top:4px solid var(--ink);padding:11px 13px}.kpi .g{border-color:var(--green)}.kpi .r{border-color:var(--coral)}.kpi .a{border-color:var(--amber)}
+.kpi span{font-size:13px;color:var(--muted)}.kpi b{display:block;font:700 24px Cambria,serif}
+table{width:100%;border-collapse:collapse;background:var(--white);font-size:14px}
+th{text-align:left;font-size:11px;letter-spacing:1px;text-transform:uppercase;border-bottom:2px solid var(--ink);padding:8px}
+td{border-bottom:1px solid var(--line);padding:7px 8px;vertical-align:top}.n{text-align:right}
+.tag{display:inline-block;padding:2px 8px;border-radius:2px;font-size:12px;font-weight:700;white-space:nowrap}
+.t-Confirmado{background:#D6EBDD;color:var(--green)}.t-Sospechoso,.t-No{background:#F8DCD3;color:var(--coral)}.t-Ya,.t-Ilegible{background:#FBEBD0;color:var(--amber)}
+.det{font-size:12px;color:var(--muted);max-width:420px}
+input,select{font:inherit;font-size:15px;padding:8px 10px;border:1px solid var(--line);border-radius:3px;background:#fff}
+.form{display:grid;grid-template-columns:repeat(auto-fit,minmax(170px,1fr));gap:10px;align-items:end;margin-bottom:12px}
+.form label{display:flex;flex-direction:column;gap:4px;font-size:13px;color:var(--muted)}
+.panel{background:var(--white);border:1px solid var(--line);padding:14px 16px;margin-bottom:14px}
+pre.cierre{background:var(--white);border:1px solid var(--line);padding:16px;white-space:pre-wrap;font:16px/1.5 Calibri,sans-serif}
+.msg{padding:10px 14px;margin-bottom:12px;border-radius:3px;font-weight:700}.msg.ok{background:#D6EBDD;color:var(--green)}.msg.err{background:#F8DCD3;color:var(--coral)}
+#login{max-width:420px;margin:36px auto}
+</style>
+</head>
+<body>
+<header>
+  <h1>Panel de pagos</h1>
+  <nav id="nav" hidden><button class="on" data-tab="hoy">Hoy</button><button data-tab="comp">Comprobantes</button><button data-tab="mov">Banco</button><button data-tab="egr">Egresos</button><button data-tab="eq">Equipo</button></nav>
+  <span class="mode" id="mode"></span><button class="btn" id="salir" hidden>Salir</button>
+</header>
+<main>
+<div id="login" class="panel">
+  <h2>Entrar</h2>
+  <div class="form" style="grid-template-columns:1fr">
+    <label>URL del proyecto Supabase<input id="url" placeholder="https://xxxx.supabase.co"></label>
+    <label>Llave publishable (nunca la secreta)<input id="key"></label>
+    <label>Correo<input id="mail" type="email"></label><label>Contraseña<input id="pass" type="password"></label>
+  </div>
+  <div class="form" style="grid-template-columns:auto auto"><button class="btn pri" id="entrar">Entrar</button><button class="btn lite" id="demo">Ver con datos de ejemplo</button></div>
+  <div id="lmsg"></div>
+</div>
+<section id="hoy">
+  <h2 id="hoyT">Hoy</h2>
+  <div class="kpi" id="kpis"></div>
+  <div class="form" style="grid-template-columns:auto auto 1fr"><button class="btn pri" id="verCierre">Ver cierre de caja</button><button class="btn lite" id="copCierre">Copiar cierre</button><span></span></div>
+  <pre class="cierre" id="cierre">Toca “Ver cierre de caja”.</pre>
+</section>
+<section id="comp"><h2>Comprobantes</h2><table><thead><tr><th>Hora</th><th>Quién</th><th class="n">Monto</th><th>Referencia</th><th>Estado</th></tr></thead><tbody id="tcomp"></tbody></table></section>
+<section id="mov"><h2>Movimientos del banco</h2><table><thead><tr><th>Fecha</th><th>Hora</th><th>Remitente</th><th class="n">Monto</th><th>Referencia</th><th>¿Con comprobante?</th></tr></thead><tbody id="tmov"></tbody></table></section>
+<section id="egr"><h2>Egresos</h2><table><thead><tr><th>Fecha</th><th>Quién</th><th class="n">Monto</th><th>Concepto</th></tr></thead><tbody id="tegr"></tbody></table></section>
+<section id="eq"><h2>Equipo autorizado</h2><div id="emsg"></div>
+  <div class="panel"><div class="form"><label>Nombre<input id="enom"></label><label>WhatsApp con 57 (solo números)<input id="etel" placeholder="573001234567"></label><button class="btn pri" id="eadd">Autorizar</button></div></div>
+  <table><thead><tr><th>Nombre</th><th>WhatsApp</th></tr></thead><tbody id="teq"></tbody></table></section>
+</main>
+<script>
+const $=s=>document.querySelector(s),$$=s=>[...document.querySelectorAll(s)];
+const money=n=>'$'+Math.round(+n||0).toLocaleString('es-CO');
+const S={get(k,d){try{return JSON.parse(localStorage.getItem(k))??d}catch(e){return d}},set(k,v){try{localStorage.setItem(k,JSON.stringify(v))}catch(e){}}};
+const hoyCol=()=>new Date().toLocaleDateString('en-CA',{timeZone:'America/Bogota'});
+const diaCol=t=>new Date(t).toLocaleDateString('en-CA',{timeZone:'America/Bogota'});
+const horaCol=t=>new Date(t).toLocaleTimeString('es-CO',{timeZone:'America/Bogota',hour:'2-digit',minute:'2-digit'});
+let sb=null,DEMO=false,EQ=[],MOV=[],COMP=[],EGR=[];
+const aviso=(id,t,ok)=>{$(id).innerHTML=`<div class="msg ${ok?'ok':'err'}">${t}</div>`;setTimeout(()=>$(id).innerHTML='',6000)};
+function demoData(){const h=hoyCol(),at=(hh,mm)=>new Date(`${h}T${hh}:${mm}:00-05:00`).toISOString();
+  EQ=[{telefono:'573001112233',nombre:'Paula (caja)'},{telefono:'573004445566',nombre:'Diego (domicilios)'}];
+  MOV=[{id:1,fecha:h,hora:'10:42',monto:150000,remitente:'LAURA GOMEZ',referencia:'48213977',usado:true},{id:2,fecha:h,hora:'11:05',monto:86500,remitente:'JORGE RIOS',referencia:'55120804',usado:true},{id:3,fecha:h,hora:'11:30',monto:45000,remitente:'ANA TORO',referencia:'61002457',usado:false}];
+  COMP=[{creado:at('10','44'),telefono:'573001112233',monto:150000,referencia:'48213977',estado:'Confirmado',detalle:'✅ CONFIRMADO. Entraron $150.000 el 11/12 a las 10:42 de LAURA GOMEZ.'},{creado:at('11','02'),telefono:'573004445566',monto:150000,referencia:'48213977',estado:'Ya usado',detalle:'⚠️ YA USADO. Este comprobante ya se validó a las 10:44.'},{creado:at('11','21'),telefono:'573001112233',monto:230000,referencia:'77001234',estado:'Sospechoso',detalle:'❌ NO HA ENTRADO. No hay ninguna transferencia de $230.000.'},{creado:at('11','08'),telefono:'573004445566',monto:86500,referencia:'55120804',estado:'Confirmado',detalle:'✅ CONFIRMADO. Entraron $86.500 a las 11:05 de JORGE RIOS.'}];
+  EGR=[{fecha:h,telefono:'573004445566',monto:25000,concepto:'domicilio Belén'}];}
+async function cargar(){
+  if(DEMO){if(!MOV.length)demoData()}
+  else{const q=t=>sb.from(t).select('*').order('id',{ascending:false}).limit(500).then(r=>{if(r.error)throw r.error;return r.data});
+    [MOV,COMP,EGR]=await Promise.all([q('movimientos_banco'),q('comprobantes'),q('egresos')]);
+    const e=await sb.from('equipo').select('*');if(e.error)throw e.error;EQ=e.data}
+  pintar();
+}
+const quien=t=>(EQ.find(e=>e.telefono==t)||{}).nombre||t||'—';
+function pintar(){
+  const h=hoyCol(),C=COMP.filter(c=>diaCol(c.creado)==h),E=EGR.filter(e=>e.fecha==h);
+  const ok=C.filter(c=>c.estado=='Confirmado'),ing=ok.reduce((s,c)=>s+ +c.monto,0),egr=E.reduce((s,e)=>s+ +e.monto,0);
+  const sin=MOV.filter(m=>m.fecha==h&&!m.usado);
+  $('#hoyT').textContent='Hoy · '+h;
+  $('#kpis').innerHTML=[['g','Ingresos validados',money(ing)],['','Transferencias OK',ok.length],['','Egresos',money(egr)],['g','Neto',money(ing-egr)],['r','Sospechosos',C.filter(c=>c.estado=='Sospechoso').length],['a','Reusados',C.filter(c=>c.estado=='Ya usado').length],['a','Entró sin comprobante',money(sin.reduce((s,m)=>s+ +m.monto,0))]].map(([c,a,b])=>`<div class="${c}"><span>${a}</span><b>${b}</b></div>`).join('');
+  $('#tcomp').innerHTML=COMP.slice().sort((a,b)=>new Date(b.creado)-new Date(a.creado)).map(c=>`<tr><td>${diaCol(c.creado)}<br>${horaCol(c.creado)}</td><td>${quien(c.telefono)}</td><td class="n">${c.monto?money(c.monto):'—'}</td><td>${c.referencia||'—'}</td><td><span class="tag t-${c.estado.split(' ')[0]}">${c.estado}</span><div class="det">${c.detalle||''}</div></td></tr>`).join('')||'<tr><td colspan="5">Sin comprobantes todavía.</td></tr>';
+  $('#tmov').innerHTML=MOV.map(m=>`<tr><td>${m.fecha}</td><td>${m.hora||''}</td><td>${m.remitente||''}</td><td class="n">${money(m.monto)}</td><td>${m.referencia||'—'}</td><td>${m.usado?'<span class="tag t-Confirmado">Sí</span>':'<span class="tag t-Ya">No</span>'}</td></tr>`).join('')||'<tr><td colspan="6">Sin movimientos todavía.</td></tr>';
+  $('#tegr').innerHTML=EGR.map(e=>`<tr><td>${e.fecha}</td><td>${quien(e.telefono)}</td><td class="n">${money(e.monto)}</td><td>${e.concepto||''}</td></tr>`).join('')||'<tr><td colspan="4">Sin egresos.</td></tr>';
+  $('#teq').innerHTML=EQ.map(e=>`<tr><td>${e.nombre}</td><td>${e.telefono}</td></tr>`).join('')||'<tr><td colspan="2">Nadie autorizado aún.</td></tr>';
+}
+function cierreLocal(){const h=hoyCol(),C=COMP.filter(c=>diaCol(c.creado)==h),ok=C.filter(c=>c.estado=='Confirmado'),E=EGR.filter(e=>e.fecha==h),ing=ok.reduce((s,c)=>s+ +c.monto,0),egr=E.reduce((s,e)=>s+ +e.monto,0),sin=MOV.filter(m=>m.fecha==h&&!m.usado);
+  return `🧾 CIERRE DE CAJA ${h.split('-').reverse().join('/')}\n\nIngresos validados: ${money(ing)} (${ok.length} transferencias)\nEgresos: ${money(egr)} (${E.length})\n${E.map(e=>'• '+money(e.monto)+' '+(e.concepto||'')).join('\n')}\nNeto: ${money(ing-egr)}\n\nAlertas: ${C.filter(c=>c.estado=='Sospechoso').length} sospechosos · ${C.filter(c=>c.estado=='Ya usado').length} reusados\nEntró al banco sin comprobante: ${money(sin.reduce((s,m)=>s+ +m.monto,0))} (${sin.length})`}
+$('#verCierre').onclick=async()=>{if(DEMO){$('#cierre').textContent=cierreLocal();return}const {data,error}=await sb.rpc('cierre_caja');$('#cierre').textContent=error?'No pude calcular el cierre: '+error.message:data.mensaje};
+$('#copCierre').onclick=()=>{navigator.clipboard&&navigator.clipboard.writeText($('#cierre').textContent);$('#copCierre').textContent='Copiado ✓'};
+$('#eadd').onclick=async()=>{const f={nombre:$('#enom').value.trim(),telefono:$('#etel').value.replace(/\D/g,'')};
+  if(!f.nombre||!/^57\d{10}$/.test(f.telefono))return aviso('#emsg','Escribe el nombre y el WhatsApp con 57 y los 10 dígitos.');
+  if(DEMO)EQ.push(f);else{const {error}=await sb.from('equipo').upsert(f);if(error)return aviso('#emsg','No se pudo guardar: '+error.message);await cargar()}
+  pintar();aviso('#emsg',f.nombre+' ya puede validar pagos.',true)};
+function tab(id){$$('nav button').forEach(b=>b.classList.toggle('on',b.dataset.tab==id));$$('section').forEach(s=>s.classList.toggle('on',s.id==id))}
+$$('nav button').forEach(b=>b.onclick=()=>tab(b.dataset.tab));
+function entrarUI(){$('#login').hidden=true;$('#nav').hidden=false;$('#salir').hidden=false;$('#mode').textContent=DEMO?'Modo ejemplo (no guarda)':'Conectado a Supabase';tab('hoy')}
+const cfg=S.get('pagos_cfg',{});$('#url').value=cfg.url||'';$('#key').value=cfg.key||'';
+$('#entrar').onclick=async()=>{const url=$('#url').value.trim(),key=$('#key').value.trim();if(!url||!key)return aviso('#lmsg','Escribe la URL y la llave publishable.');
+  if(/^sb_secret_|service_role/.test(key))return aviso('#lmsg','Esa es la llave secreta. Aquí va la publishable; la secreta solo vive en Make.');
+  try{sb=supabase.createClient(url,key);const {error}=await sb.auth.signInWithPassword({email:$('#mail').value.trim(),password:$('#pass').value});if(error)throw error;S.set('pagos_cfg',{url,key});DEMO=false;await cargar();entrarUI();setInterval(()=>cargar().catch(()=>{}),30000)}catch(e){aviso('#lmsg','No pude entrar: '+(e.message||e))}};
+$('#demo').onclick=async()=>{DEMO=true;await cargar();entrarUI()};
+$('#salir').onclick=async()=>{if(sb)await sb.auth.signOut();location.reload()};
+</script>
+</body>
+</html>
