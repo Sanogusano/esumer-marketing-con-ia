@@ -3,7 +3,7 @@
   "flow": [
     {
       "id": 1,
-      "module": "gateway:CustomWebHook",
+      "module": "gateway:CustomMailHook",
       "version": 1,
       "parameters": {
         "hook": null,
@@ -14,7 +14,7 @@
         "designer": {
           "x": 0,
           "y": 0,
-          "name": "1. Llega el SMS o correo del banco"
+          "name": "1. Llega el correo del banco"
         }
       }
     },
@@ -56,13 +56,13 @@
         "space": ""
       },
       "mapper": {
-        "object": "{{1.texto}}"
+        "object": "{{1.subject}}\n{{1.text}}"
       },
       "metadata": {
         "designer": {
           "x": 600,
           "y": 0,
-          "name": "3. Texto del banco"
+          "name": "3. Asunto y texto del correo"
         }
       }
     },
@@ -109,7 +109,7 @@
         "designer": {
           "x": 900,
           "y": 0,
-          "name": "4. Gemini lee el mensaje"
+          "name": "4. Gemini lee el correo"
         }
       }
     },
@@ -157,29 +157,6 @@
           "x": 1200,
           "y": 0,
           "name": "5. Supabase guarda el movimiento"
-        }
-      }
-    },
-    {
-      "id": 6,
-      "module": "gateway:WebhookRespond",
-      "version": 1,
-      "parameters": {},
-      "mapper": {
-        "status": "200",
-        "body": "{{5.data.mensaje}}",
-        "headers": [
-          {
-            "key": "Content-Type",
-            "value": "text/plain; charset=utf-8"
-          }
-        ]
-      },
-      "metadata": {
-        "designer": {
-          "x": 1500,
-          "y": 0,
-          "name": "6. Respuesta"
         }
       }
     }

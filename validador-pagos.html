@@ -147,9 +147,9 @@ s{text-decoration-color:var(--coral);text-decoration-thickness:2px}
   <p class="eyebrow">Cómo funciona por dentro</p>
   <h2>La IA lee. La base de datos decide.</h2>
   <div class="flow" style="margin-top:6px">
-    <div class="n k"><b>SMS del banco</b><p>“Recibiste $150.000 de Laura…” se reenvía a Make.</p></div>
+    <div class="n k"><b>Correo del banco</b><p>“Recibiste $150.000 de Laura…” Gmail lo reenvía a Make.</p></div>
     <div class="a">→</div>
-    <div class="n k"><b>Gemini lo lee</b><p>Saca monto, fecha, hora, referencia y remitente.</p></div>
+    <div class="n k"><b>Gemini lo lee</b><p>Saca monto, fecha, hora, referencia y remitente del correo.</p></div>
     <div class="a">→</div>
     <div class="n k"><b>Supabase lo guarda</b><p>Queda en la tabla de movimientos del banco.</p></div>
   </div>
@@ -172,7 +172,7 @@ s{text-decoration-color:var(--coral);text-decoration-thickness:2px}
     <tr><th>Pieza</th><th>Qué hace</th><th>Costo para la clase</th></tr>
     <tr><td>Whapi.Cloud</td><td style="white-space:normal">Conecta un número de WhatsApp escaneando un código QR, como WhatsApp Web</td><td>Plan de prueba gratis</td></tr>
     <tr><td>Make</td><td style="white-space:normal">El cable: recibe los mensajes, llama a Gemini y a Supabase, y responde</td><td>Plan Free</td></tr>
-    <tr><td>Gemini</td><td style="white-space:normal">Lee la foto del comprobante y el SMS del banco</td><td>Nivel gratuito con límite por minuto</td></tr>
+    <tr><td>Gemini</td><td style="white-space:normal">Lee la foto del comprobante y el correo del banco</td><td>Nivel gratuito con límite por minuto</td></tr>
     <tr><td>Supabase</td><td style="white-space:normal">Guarda todo y decide si el pago es válido</td><td>Plan Free</td></tr>
     <tr><td>Panel de pagos</td><td style="white-space:normal">Una página web para que el dueño vea el día y el cierre</td><td>Gratis, ya está hecho</td></tr>
   </table>
@@ -490,21 +490,22 @@ select validar_comprobante('{"monto":999000,"fecha":"2026-12-11","referencia":"F
 
 <!-- 10 MAKE ESCENARIO 1 -->
 <section class="slide">
-  <p class="eyebrow">Ahora tú · Paso 4 · Make: movimientos del banco · 25 min</p>
-  <h2>Escenario 1: la plata que entra.</h2>
+  <p class="eyebrow">Ahora tú · Paso 4 · Make: correos del banco · 25 min</p>
+  <h2>Escenario 1: la plata que entra, por correo.</h2>
   <div class="cols">
     <div class="do">
       <p class="lbl">Paso a paso <span>25 min</span></p>
       <ol>
         <li>Descarga el plano 1. En <b>make.com</b>: <kbd>Scenarios</kbd> → <kbd>Create a new scenario</kbd> → <kbd>…</kbd> → <kbd>Import Blueprint</kbd> → <kbd>Save</kbd>.</li>
-        <li>Círculo <b>1</b>: <kbd>Create a webhook</kbd>, nombre <b>banco</b>, <kbd>Save</kbd>. Copia la dirección a tu bloc de notas.</li>
+        <li>Círculo <b>1</b> (Custom mailhook): <kbd>Add</kbd>, nombre <b>banco</b>, <kbd>Save</kbd>. Make te da una <b>dirección de correo</b>: cópiala a tu bloc de notas.</li>
         <li>Círculo <b>2 · CONFIGURACIÓN</b>: reemplaza los tres textos “PEGA…” por tu clave de Gemini, tu URL y tu llave secreta de Supabase.</li>
         <li>Guarda y activa el interruptor en <b>Immediately as data arrives</b>.</li>
       </ol>
+      <p class="note">¿El círculo 1 no aparece al importar? Agrégalo a mano: <b>Webhooks → Custom mailhook</b>, y en el círculo 3 escribe el asunto y el texto del correo.</p>
     </div>
     <div class="stack">
-      <div class="ex"><p class="lbl">Los planos</p><p><a class="copy" href="pagos/validador-1-movimientos.json" download style="display:inline-block;text-decoration:none">Plano 1 · Movimientos</a> <a class="copy" href="pagos/validador-2-whatsapp.json" download style="display:inline-block;text-decoration:none">Plano 2 · WhatsApp</a></p></div>
-      <p class="note">Las claves van una sola vez, en el círculo 2. Todos los demás círculos las toman de ahí.</p>
+      <div class="ex"><p class="lbl">Los planos</p><p><a class="copy" href="pagos/validador-1-movimientos.json" download style="display:inline-block;text-decoration:none">Plano 1 · Correos del banco</a> <a class="copy" href="pagos/validador-2-whatsapp.json" download style="display:inline-block;text-decoration:none">Plano 2 · WhatsApp</a></p></div>
+      <p class="note">Esa dirección es un buzón que solo lee Make. Todo correo que le llegue pasa por Gemini y queda en Supabase.</p>
     </div>
   </div>
 </section>
@@ -512,22 +513,21 @@ select validar_comprobante('{"monto":999000,"fecha":"2026-12-11","referencia":"F
 <!-- 11 PROBAR ESCENARIO 1 -->
 <section class="slide">
   <p class="eyebrow">Ahora tú · Prueba el escenario 1 · 10 min</p>
-  <h2>Simula los SMS del banco desde el navegador.</h2>
+  <h2>Simula los correos del banco desde tu Gmail.</h2>
   <div class="cols" style="grid-template-columns:1fr 460px;gap:36px">
     <div class="stack">
-      <p>Pega en la barra del navegador tu dirección del webhook <b>banco</b>, agrega <b>?texto=</b> y pega el SMS. Repite con los tres:</p>
-      <div class="row" style="gap:8px"><button class="copy" data-copy="sms1">SMS 1</button><button class="copy" data-copy="sms2">SMS 2</button><button class="copy" data-copy="sms3">SMS 3</button></div>
-      <pre class="code" style="font-size:16px;flex:none">https://hook.us1.make.com/abc123?texto=Banco de Práctica: Recibiste una transferencia por $150.000 de LAURA GOMEZ el 11/12/2026 a las 10:42. Ref 48213977.</pre>
-      <p class="note">Si sale “Accepted”, el escenario está apagado: actívalo y recarga.</p>
+      <p>Desde tu correo, envía <b>tres correos</b> a la dirección de Make que copiaste. Asunto: <b>Transferencia recibida</b>. En el cuerpo, pega un aviso por correo:</p>
+      <div class="row" style="gap:8px"><button class="copy" data-copy="sms1">Aviso 1</button><button class="copy" data-copy="sms2">Aviso 2</button><button class="copy" data-copy="sms3">Aviso 3</button></div>
+      <p class="note">En Make, cada correo enciende los círculos en verde. Si no pasa nada en un minuto, revisa que el escenario esté activo.</p>
     </div>
     <div class="do">
-      <p class="lbl">Lo que debe salir</p>
+      <p class="lbl">Lo que debe quedar en Supabase</p>
       <ol>
-        <li>Movimiento registrado: $150.000 de LAURA GOMEZ.</li>
-        <li>Movimiento registrado: $86.500 de JORGE RIOS.</li>
-        <li>Movimiento registrado: $45.000 de ANA TORO.</li>
+        <li>$150.000 de LAURA GOMEZ</li>
+        <li>$86.500 de JORGE RIOS</li>
+        <li>$45.000 de ANA TORO</li>
       </ol>
-      <p class="note">En Supabase → <kbd>Table Editor</kbd> → <b>movimientos_banco</b> deben aparecer los tres.</p>
+      <p class="note">Supabase → <kbd>Table Editor</kbd> → <b>movimientos_banco</b>.</p>
     </div>
   </div>
 <pre id="sms1" hidden>Banco de Práctica: Recibiste una transferencia por $150.000 de LAURA GOMEZ el 11/12/2026 a las 10:42. Ref 48213977.</pre>
@@ -596,31 +596,27 @@ select validar_comprobante('{"monto":999000,"fecha":"2026-12-11","referencia":"F
     <tr><td>Círculo de Gemini en rojo: 400 o 403</td><td style="white-space:normal">Clave de Gemini mal pegada</td><td style="white-space:normal">Vuelve a pegarla en el círculo 2, sin espacios</td></tr>
     <tr><td>Círculo de Supabase en rojo: 401</td><td style="white-space:normal">Usaste la llave publishable o quedó mal la URL</td><td style="white-space:normal">Pega la <b>secret key</b> (sb_secret_…) y revisa la URL</td></tr>
     <tr><td>Responde “número no autorizado”</td><td style="white-space:normal">Tu número no está en la tabla equipo</td><td style="white-space:normal">Agrégalo con 57 y solo números (paso 1)</td></tr>
-    <tr><td>Siempre ❌ aunque el SMS esté</td><td style="white-space:normal">El monto o la fecha que leyó Gemini no coinciden</td><td style="white-space:normal">Mira la tabla comprobantes: qué monto y fecha quedaron</td></tr>
+    <tr><td>Siempre ❌ aunque el correo esté</td><td style="white-space:normal">El monto o la fecha que leyó Gemini no coinciden</td><td style="white-space:normal">Mira la tabla comprobantes: qué monto y fecha quedaron</td></tr>
   </table>
 </section>
 
-<!-- 15 SMS REAL -->
+<!-- 15 CORREO REAL -->
 <section class="slide">
-  <p class="eyebrow">Ahora tú · Paso 6 · Tu banco real · 15 min</p>
-  <h2>Que los SMS de tu banco lleguen solos.</h2>
+  <p class="eyebrow">Ahora tú · Paso 6 · Tu banco real · 20 min</p>
+  <h2>Que los correos de tu banco lleguen solos a Make.</h2>
   <div class="cols">
     <div class="do">
-      <p class="lbl">En iPhone · Atajos</p>
+      <p class="lbl">En Gmail, una sola vez</p>
       <ol>
-        <li>App <b>Atajos</b> → <kbd>Automatización</kbd> → <kbd>Nueva</kbd> → <kbd>Mensaje</kbd>.</li>
-        <li>Remitente: el de tu banco. El mensaje contiene: <b>Recibiste</b> (o la palabra que use tu banco). Marca <b>Ejecutar inmediatamente</b>.</li>
-        <li>Acción: <b>Obtener contenido de la URL</b>, con tu webhook <b>banco</b> + <b>?texto=</b> + la variable <b>Mensaje</b>.</li>
-      </ol>
-      <p class="lbl" style="margin-top:16px">En Android</p>
-      <ol>
-        <li>Instala una app de reenvío de SMS a webhook (busca “SMS forwarder webhook”).</li>
-        <li>Filtra por el remitente del banco y envía a tu webhook <b>banco</b> con el parámetro <b>texto</b>.</li>
+        <li>En tu banco, activa las alertas por <b>correo</b> de transferencias recibidas. Mira una y anota el correo que la envía.</li>
+        <li>Gmail → ⚙️ → <kbd>Ver toda la configuración</kbd> → <kbd>Reenvío y correo POP/IMAP</kbd> → <kbd>Agregar una dirección de reenvío</kbd> → pega la dirección de Make.</li>
+        <li>Gmail manda un código a esa dirección. En Make → <kbd>History</kbd> → abre la última ejecución → círculo 1: ahí está el correo con el código. Pégalo en Gmail y toca <kbd>Verificar</kbd>.</li>
+        <li>En la barra de búsqueda de Gmail → ícono de filtros → <b>De:</b> el correo del banco, <b>Contiene:</b> Recibiste → <kbd>Crear filtro</kbd> → <b>Reenviar a</b> la dirección de Make.</li>
       </ol>
     </div>
     <div class="stack">
-      <div class="ex"><p class="lbl">¿Tu banco manda correos?</p><p>En Make, agrega un escenario con Gmail → <b>Watch emails</b> filtrado por el remitente del banco, y conéctalo a los mismos círculos 3, 4 y 5 del escenario 1.</p></div>
-      <p class="note">Hazlo con el celular que recibe los SMS de la cuenta de la droguería. Revisa con tu banco qué alertas tienes activas: sin alerta por cada transferencia recibida, el validador no tiene con qué cruzar.</p>
+      <div class="ex"><p class="lbl">Cómo saber si quedó bien</p><p>Hazte una transferencia pequeña desde otra cuenta. En segundos debe aparecer en <b>movimientos_banco</b>, y al mandar la foto del comprobante por WhatsApp, el validador responde ✅.</p></div>
+      <p class="note">Si usas Outlook u otro correo, se hace igual con una <b>regla de reenvío</b>. El correo de la droguería debe ser el que recibe las alertas del banco de la cuenta donde te consignan.</p>
     </div>
   </div>
 </section>
