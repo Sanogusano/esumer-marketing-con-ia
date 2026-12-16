@@ -490,22 +490,24 @@ select validar_comprobante('{"monto":999000,"fecha":"2026-12-11","referencia":"F
 
 <!-- 10 MAKE ESCENARIO 1 -->
 <section class="slide">
-  <p class="eyebrow">Ahora tú · Paso 4 · Make: correos del banco · 25 min</p>
-  <h2>Escenario 1: la plata que entra, por correo.</h2>
+  <p class="eyebrow">Ahora tú · Paso 4 · Make: el buzón del banco · 25 min</p>
+  <h2>Escenario 1: crea el buzón de correo en Make.</h2>
   <div class="cols">
     <div class="do">
       <p class="lbl">Paso a paso <span>25 min</span></p>
       <ol>
-        <li>Descarga el plano 1. En <b>make.com</b>: <kbd>Scenarios</kbd> → <kbd>Create a new scenario</kbd> → <kbd>…</kbd> → <kbd>Import Blueprint</kbd> → <kbd>Save</kbd>.</li>
-        <li>Círculo <b>1</b> (Custom mailhook): <kbd>Add</kbd>, nombre <b>banco</b>, <kbd>Save</kbd>. Make te da una <b>dirección de correo</b>: cópiala a tu bloc de notas.</li>
-        <li>Círculo <b>2 · CONFIGURACIÓN</b>: reemplaza los tres textos “PEGA…” por tu clave de Gemini, tu URL y tu llave secreta de Supabase.</li>
-        <li>Guarda y activa el interruptor en <b>Immediately as data arrives</b>.</li>
+        <li>Importa el plano 1 (<kbd>Scenarios</kbd> → <kbd>Create a new scenario</kbd> → <kbd>…</kbd> → <kbd>Import Blueprint</kbd>).</li>
+        <li>Si el círculo 1 es un webhook normal, bórralo (clic derecho → <kbd>Delete module</kbd>). Toca <kbd>+</kbd> → <b>Webhooks</b> → <b>Custom mailhook</b> → <kbd>Add</kbd> → nombre <b>banco</b> → <kbd>Save</kbd>, y conéctalo al círculo 2.</li>
+        <li>Make te da una <b>dirección de correo</b> (…@hook.make.com). Cópiala: ese es el buzón.</li>
+        <li>Toca <kbd>Run once</kbd> y envíate un correo de prueba a esa dirección. Así Make conoce los campos: remitente, <b>Subject</b> y <b>Text</b>.</li>
+        <li>Círculo <b>3</b>: en el campo, elige del círculo 1 <b>Subject</b> y <b>Text</b>.</li>
+        <li>Círculo <b>2</b>: pega tu clave de Gemini, tu URL y tu llave secreta de Supabase. Guarda y activa <b>Immediately as data arrives</b>.</li>
       </ol>
-      <p class="note">¿El círculo 1 no aparece al importar? Agrégalo a mano: <b>Webhooks → Custom mailhook</b>, y en el círculo 3 escribe el asunto y el texto del correo.</p>
     </div>
     <div class="stack">
       <div class="ex"><p class="lbl">Los planos</p><p><a class="copy" href="pagos/validador-1-movimientos.json" download style="display:inline-block;text-decoration:none">Plano 1 · Correos del banco</a> <a class="copy" href="pagos/validador-2-whatsapp.json" download style="display:inline-block;text-decoration:none">Plano 2 · WhatsApp</a></p></div>
-      <p class="note">Esa dirección es un buzón que solo lee Make. Todo correo que le llegue pasa por Gemini y queda en Supabase.</p>
+      <div class="ex"><p class="lbl">Por qué un buzón y no un webhook</p><p>Gmail solo reenvía a una <b>dirección de correo</b>, no a una dirección web. El buzón de Make recibe el correo del banco y arranca el escenario.</p></div>
+      <p class="note">Hasta que Make no reciba un primer correo, no sabe qué campos trae. Por eso siempre va primero el correo de prueba.</p>
     </div>
   </div>
 </section>
