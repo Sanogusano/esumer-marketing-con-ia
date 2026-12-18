@@ -134,14 +134,14 @@ s{text-decoration-color:var(--coral);text-decoration-thickness:2px}
 <!-- 2 LO QUE VAS A HACER -->
 <section class="slide dark">
   <p class="eyebrow">Lo que vas a hacer hoy</p>
-  <h2>Tres bloques. Cero prompts para copiar.</h2>
+  <h2>Tres bloques. Un proyecto que montas tú.</h2>
   <div class="grid3" style="margin-top:14px">
     <div><p class="num">1</p><h3>La base</h3><p class="muted">Creas tus tablas pidiéndoselo a la IA y cargas inventario, ventas y facturas de proveedor.</p></div>
     <div><p class="num">2</p><h3>El tablero</h3><p class="muted">Le preguntas a tu base cuánto vendiste, qué se acaba y qué se vence, y pides los gráficos.</p></div>
     <div><p class="num">3</p><h3>El agente 24/7</h3><p class="muted">Una tarea que revisa la base sola y te avisa sin que se lo pidas.</p></div>
   </div>
   <div class="sp"></div>
-  <div class="ex" style="background:#22222B;color:var(--paper)"><p class="lbl">La regla de hoy</p><p>Yo te doy el reto y las pistas. El prompt lo escribes tú. Si mañana quieres hacer esto con tu droguería, nadie te va a dar el prompt hecho.</p></div>
+  <div class="ex" style="background:#22222B;color:var(--paper)"><p class="lbl">La regla de hoy</p><p>Primero escribes tu propio prompt con las pistas. Después copias el de ejemplo y comparas: ¿qué le faltaba al tuyo? Así aprendes a montarlo solo con tu droguería.</p></div>
 </section>
 
 <!-- 3 CÓMO FUNCIONA -->
@@ -239,10 +239,22 @@ s{text-decoration-color:var(--coral);text-decoration-thickness:2px}
       <p class="note">Comprueba: 32 productos, 929 líneas de venta y 12 facturas.</p>
     </div>
     <div class="stack">
-      <div class="ex"><p class="lbl">Pistas para tu prompt</p><p>· Adjunta los archivos o copia la primera línea de cada uno: ahí están los nombres de las columnas.<br>· Dile qué columnas son números, cuáles fechas y cuáles texto.<br>· Pídele que el <b>sku</b> sea único en productos.<br>· Pídele que te explique en una línea qué hace cada tabla antes de crearla.</p></div>
+      <div class="ex"><p class="lbl">Pistas para tu prompt · primero intenta tú</p><p>· Adjunta los archivos o copia la primera línea de cada uno: ahí están los nombres de las columnas.<br>· Dile qué columnas son números, cuáles fechas y cuáles texto.<br>· Pídele que el <b>sku</b> sea único en productos.<br>· Pídele que te explique en una línea qué hace cada tabla antes de crearla.</p></div>
       <div class="ex"><p class="lbl">Si falla la carga</p><p>Casi siempre es una columna con otro nombre o con otro tipo. Copia el error y pégaselo a ChatGPT: que te diga qué columna corregir.</p></div>
+      <button class="copy" data-copy="e1" style="margin-top:4px">Copiar prompt de ejemplo</button>
     </div>
   </div>
+<pre id="e1" hidden>Eres administrador de bases de datos para una droguería de barrio. Usa la app de Supabase, proyecto &quot;repaso&quot;.
+
+Te adjunto tres archivos CSV: productos, ventas y facturas_proveedor. Crea una tabla por archivo, con el mismo nombre del archivo y exactamente las mismas columnas en el mismo orden.
+
+Tipos de dato:
+- Números enteros: cantidades, precios, costos, stock, stock_minimo y valor.
+- Fecha: fecha, vence, vence_pago y pagada_el (pagada_el puede quedar vacía).
+- Texto: todo lo demás.
+- En productos, el sku no se puede repetir.
+
+Antes de crear nada, muéstrame en una tabla las columnas y el tipo que vas a usar, y explícame en una línea para qué sirve cada tabla. Espera mi confirmación.</pre>
 </section>
 
 <!-- 9 EJERCICIO 2 -->
@@ -261,9 +273,17 @@ s{text-decoration-color:var(--coral);text-decoration-thickness:2px}
     </div>
     <div class="stack">
       <div class="ex"><p class="lbl">Qué es una vista</p><p>Una pregunta guardada. No copia datos: cada vez que la abres, mira la tabla y te muestra la respuesta del día.</p></div>
-      <div class="ex"><p class="lbl">Pistas para tu prompt</p><p>· Dile qué dos columnas comparar para “por pedir”.<br>· Dile qué columna tiene la fecha de vencimiento y desde qué fecha contar.<br>· Pide que muestre solo las columnas que el dueño necesita para actuar.</p></div>
+      <div class="ex"><p class="lbl">Pistas para tu prompt · primero intenta tú</p><p>· Dile qué dos columnas comparar para “por pedir”.<br>· Dile qué columna tiene la fecha de vencimiento y desde qué fecha contar.<br>· Pide que muestre solo las columnas que el dueño necesita para actuar.</p></div>
+      <button class="copy" data-copy="e2" style="margin-top:4px">Copiar prompt de ejemplo</button>
     </div>
   </div>
+<pre id="e2" hidden>Usa la app de Supabase, proyecto &quot;repaso&quot;. Crea dos vistas:
+
+1. por_pedir: los productos cuyo stock es menor que su stock_minimo. Muestra sku, nombre, stock, stock_minimo, cuántas unidades faltan para el mínimo y el proveedor. Ordena de mayor a menor faltante.
+
+2. por_vencer: los productos cuya fecha &quot;vence&quot; está entre hoy y los próximos 90 días. Muestra sku, nombre, lote, vence, stock y cuántos días faltan. Ordena por fecha.
+
+Créalas con security_invoker activado. Antes de crearlas, muéstrame el SQL y explícamelo en palabras sencillas.</pre>
 </section>
 
 <!-- 10 BLOQUE 2 -->
@@ -302,10 +322,22 @@ s{text-decoration-color:var(--coral);text-decoration-thickness:2px}
       <p class="note">Comprueba: $23.816.300 en ventas, 524 pedidos, ticket de $45.451, 1.160 unidades y margen de $9.782.900 (41,1 %).</p>
     </div>
     <div class="stack">
-      <div class="ex"><p class="lbl">Pistas para tu prompt</p><p>· Dile qué tablas cruzar: el costo está en productos, las ventas en ventas.<br>· Explícale qué es un pedido: varias líneas pueden ser del mismo pedido.<br>· Pide la respuesta en una tabla corta.</p></div>
+      <div class="ex"><p class="lbl">Pistas para tu prompt · primero intenta tú</p><p>· Dile qué tablas cruzar: el costo está en productos, las ventas en ventas.<br>· Explícale qué es un pedido: varias líneas pueden ser del mismo pedido.<br>· Pide la respuesta en una tabla corta.</p></div>
       <div class="ex"><p class="lbl">Si tu número no cuadra</p><p>Pregúntale: “¿cómo lo calculaste?”. Casi siempre contó líneas en vez de pedidos, o se olvidó de multiplicar por la cantidad.</p></div>
+      <button class="copy" data-copy="e3" style="margin-top:4px">Copiar prompt de ejemplo</button>
     </div>
   </div>
+<pre id="e3" hidden>Eres analista comercial de mi droguería. Usa la app de Supabase, proyecto &quot;repaso&quot;.
+
+Con las tablas ventas y productos calcula:
+- Ventas totales (cantidad × precio_unitario).
+- Número de pedidos distintos (columna pedido: varias líneas pueden ser del mismo pedido).
+- Ticket promedio (ventas ÷ pedidos).
+- Unidades vendidas.
+- Margen bruto en pesos (ventas menos cantidad × costo del producto) y en porcentaje.
+- Ventas por canal.
+
+Responde en una tabla corta, en pesos colombianos con puntos de miles. Debajo, muéstrame la consulta que usaste.</pre>
 </section>
 
 <!-- 13 EJERCICIO 4 -->
@@ -323,10 +355,18 @@ s{text-decoration-color:var(--coral);text-decoration-thickness:2px}
       <p class="note">Comprueba: debes $24.360.000 en 8 facturas pendientes. El producto que más vende en pesos es el tensiómetro digital ($2.780.000).</p>
     </div>
     <div class="stack">
-      <div class="ex"><p class="lbl">Pistas para tu prompt</p><p>· “Más plata” no es lo mismo que “más ventas”: dile que use precio menos costo.<br>· Para las facturas, dile qué columnas usar: estado y fecha de vencimiento.<br>· Pide que al final te diga en una frase qué harías tú.</p></div>
+      <div class="ex"><p class="lbl">Pistas para tu prompt · primero intenta tú</p><p>· “Más plata” no es lo mismo que “más ventas”: dile que use precio menos costo.<br>· Para las facturas, dile qué columnas usar: estado y fecha de vencimiento.<br>· Pide que al final te diga en una frase qué harías tú.</p></div>
       <div class="ex"><p class="lbl">Aprende de la diferencia</p><p>Compara con tu compañero: misma base, prompts distintos. ¿Quién obtuvo una respuesta más útil y por qué?</p></div>
+      <button class="copy" data-copy="e4" style="margin-top:4px">Copiar prompt de ejemplo</button>
     </div>
   </div>
+<pre id="e4" hidden>Usa la app de Supabase, proyecto &quot;repaso&quot;.
+
+1. Dame los 5 productos que más ganancia me dejaron: (precio_unitario − costo) × cantidad, sumado por producto. Muestra ganancia, unidades vendidas y margen en %.
+2. ¿Cuánto les debo a proveedores? Suma las facturas con estado Pendiente y dime cuál vence primero.
+3. [Escribe aquí tu propia pregunta].
+
+Al final, dime en una frase qué harías tú como dueño.</pre>
 </section>
 
 <!-- 14 EJERCICIO 5 -->
@@ -344,9 +384,17 @@ s{text-decoration-color:var(--coral);text-decoration-thickness:2px}
       <p class="note">El tablero que te arma es una foto del momento. Para verlo actualizado, se lo vuelves a pedir, o lo programas en el bloque 3.</p>
     </div>
     <div class="stack">
-      <div class="ex"><p class="lbl">Pistas para tu prompt</p><p>· Dile quién lo va a mirar: el dueño, en el celular, en 30 segundos.<br>· Pide los números grandes arriba y los gráficos abajo.<br>· Pide que marque en rojo lo que requiere acción hoy.</p></div>
+      <div class="ex"><p class="lbl">Pistas para tu prompt · primero intenta tú</p><p>· Dile quién lo va a mirar: el dueño, en el celular, en 30 segundos.<br>· Pide los números grandes arriba y los gráficos abajo.<br>· Pide que marque en rojo lo que requiere acción hoy.</p></div>
+      <button class="copy" data-copy="e5" style="margin-top:4px">Copiar prompt de ejemplo</button>
     </div>
   </div>
+<pre id="e5" hidden>Con los datos de mi Supabase (proyecto &quot;repaso&quot;), arma un tablero de una sola pantalla para el dueño de la droguería. Lo va a mirar en el celular en 30 segundos.
+
+- Arriba, en números grandes: ventas, pedidos, ticket promedio y margen.
+- En el medio: un gráfico de ventas por día y uno de ventas por canal.
+- Abajo: productos por pedir y facturas pendientes, con lo que requiere acción hoy marcado en rojo.
+
+Usa colores verde y blanco, y letra grande.</pre>
 </section>
 
 <!-- 15 TRAMPA -->
@@ -400,9 +448,20 @@ s{text-decoration-color:var(--coral);text-decoration-thickness:2px}
       <p class="note">Para probarlo hoy sin esperar al lunes, prográmalo también una vez para dentro de 10 minutos.</p>
     </div>
     <div class="stack">
-      <div class="ex"><p class="lbl">Pistas para tu prompt</p><p>· Dile que use la app de Supabase y en qué proyecto.<br>· Dile que solo puede consultar, nunca cambiar la base.<br>· Define la semana: ¿de lunes a domingo?<br>· Pide un formato que se lea en el celular: corto, con emojis de semáforo.<br>· Pide que compare con la semana anterior.</p></div>
+      <div class="ex"><p class="lbl">Pistas para tu prompt · primero intenta tú</p><p>· Dile que use la app de Supabase y en qué proyecto.<br>· Dile que solo puede consultar, nunca cambiar la base.<br>· Define la semana: ¿de lunes a domingo?<br>· Pide un formato que se lea en el celular: corto, con emojis de semáforo.<br>· Pide que compare con la semana anterior.</p></div>
+      <button class="copy" data-copy="e6" style="margin-top:4px">Copiar prompt de ejemplo</button>
     </div>
   </div>
+<pre id="e6" hidden>Eres el asistente del dueño de mi droguería. Usa la app de Supabase, proyecto &quot;repaso&quot;. Solo puedes consultar: nunca crees, cambies ni borres nada.
+
+Prepara el informe de la semana anterior, de lunes a domingo:
+1. Ventas y número de pedidos, comparados con la semana anterior (% de subida o bajada).
+2. Ticket promedio.
+3. Productos que aparecen en la vista por_pedir.
+
+Si esa semana no tiene ventas, usa la última semana con datos y dilo.
+
+Formato para leer en el celular: máximo 8 líneas, 🟢 si mejoró y 🔴 si empeoró. Termina con una sola acción recomendada para esta semana.</pre>
 </section>
 
 <!-- 19 EJERCICIO 7 -->
@@ -420,9 +479,25 @@ s{text-decoration-color:var(--coral);text-decoration-thickness:2px}
       <p class="note">El reto de verdad: un vigía que avisa todos los días, aunque no pase nada, lo vas a ignorar en una semana.</p>
     </div>
     <div class="stack">
-      <div class="ex"><p class="lbl">Pistas para tu prompt</p><p>· Define qué es “problema”: ¿cuántos días antes del vencimiento? ¿cuántas unidades por debajo del mínimo?<br>· Dile qué decir cuando no hay nada: una palabra, o nada.<br>· Pide que cada aviso traiga la acción: “pide 20 unidades”, “paga esta factura”.</p></div>
+      <div class="ex"><p class="lbl">Pistas para tu prompt · primero intenta tú</p><p>· Define qué es “problema”: ¿cuántos días antes del vencimiento? ¿cuántas unidades por debajo del mínimo?<br>· Dile qué decir cuando no hay nada: una palabra, o nada.<br>· Pide que cada aviso traiga la acción: “pide 20 unidades”, “paga esta factura”.</p></div>
+      <button class="copy" data-copy="e7" style="margin-top:4px">Copiar prompt de ejemplo</button>
     </div>
   </div>
+<pre id="e7" hidden>Eres el vigía de mi droguería. Usa la app de Supabase, proyecto &quot;repaso&quot;. Solo puedes consultar: nunca cambies nada.
+
+Revisa:
+- La vista por_pedir.
+- La vista por_vencer, solo lo que vence en 30 días o menos.
+- Las facturas_proveedor con estado Pendiente que vencen en los próximos 3 días o ya vencieron.
+
+Si no hay nada de eso, responde solo: &quot;Sin novedades&quot;.
+
+Si hay algo, una línea por problema, con la acción concreta:
+- &quot;Pedir [unidades que faltan] de [producto]&quot;
+- &quot;Rebajar o devolver [producto], vence el [fecha]&quot;
+- &quot;Pagar factura [número] de [proveedor] por $[valor], vence el [fecha]&quot;
+
+Máximo 10 líneas.</pre>
 </section>
 
 <!-- 20 RETO FINAL -->
@@ -443,6 +518,27 @@ s{text-decoration-color:var(--coral);text-decoration-thickness:2px}
       <div class="ex"><p class="lbl">Para hacerlo con datos reales</p><p>Exporta inventario y ventas desde el programa de tu caja, sin nombres ni cédulas de clientes. Crea un proyecto nuevo en Supabase y repite los ejercicios con tu información.</p></div>
     </div>
   </div>
+</section>
+
+<!-- RUTA -->
+<section class="slide dark">
+  <p class="eyebrow">Móntalo solo en tu droguería</p>
+  <h2>Tu ruta, en siete pasos.</h2>
+  <div class="cols even" style="gap:48px">
+    <table style="align-self:start">
+      <tr><td>1</td><td style="white-space:normal;font-weight:400"><b>Exporta tus datos</b> del programa de la caja: inventario, ventas y facturas. Sin nombres ni cédulas.</td></tr>
+      <tr><td>2</td><td style="white-space:normal;font-weight:400"><b>Crea un proyecto nuevo</b> en Supabase con el nombre de tu droguería.</td></tr>
+      <tr><td>3</td><td style="white-space:normal;font-weight:400"><b>Crea las tablas</b> con el prompt del ejercicio 1, cambiando el nombre del proyecto.</td></tr>
+      <tr><td>4</td><td style="white-space:normal;font-weight:400"><b>Carga tus archivos</b> en el Table Editor y comprueba que el total cuadre con lo que conoces.</td></tr>
+    </table>
+    <table style="align-self:start">
+      <tr><td>5</td><td style="white-space:normal;font-weight:400"><b>Crea tus vistas</b> de por pedir y por vencer.</td></tr>
+      <tr><td>6</td><td style="white-space:normal;font-weight:400"><b>Hazle tus preguntas</b> y arma tu tablero.</td></tr>
+      <tr><td>7</td><td style="white-space:normal;font-weight:400"><b>Programa tu informe y tu vigía.</b> Una semana de prueba antes de confiar en ellos.</td></tr>
+    </table>
+  </div>
+  <div class="sp"></div>
+  <p class="muted">Cada mes, carga las ventas nuevas en el Table Editor. Tu tablero y tus agentes se actualizan solos con lo que cargues.</p>
 </section>
 
 <!-- 21 PLAN B -->
