@@ -1,0 +1,569 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Tu droguería en un solo cerebro · Repaso ChatGPT + Supabase</title>
+<style>
+:root{
+  --ink:#16161D; --paper:#F6F5F1; --white:#FFFFFC; --line:#DEDBD3;
+  --muted:#55555F; --coral:#C23A18; --coral2:#FF5C39; --green:#1F7A4D;
+  --serif:Cambria,"Cambria Math",Georgia,"Times New Roman",serif;
+  --sans:Calibri,Carlito,"Segoe UI",Arial,sans-serif;
+  --mono:Consolas,"Courier New",monospace;
+}
+*{box-sizing:border-box;margin:0;padding:0}
+html,body{height:100%;background:#0E0E12;overflow:hidden}
+body{font-family:var(--sans);color:var(--ink)}
+#stage{position:absolute;left:0;top:0;width:1600px;height:900px;transform-origin:0 0}
+.slide{position:absolute;inset:0;width:1600px;height:900px;background:var(--paper);padding:72px 96px 88px;display:none;flex-direction:column}
+.slide.on{display:flex}
+.slide.dark{background:var(--ink);color:var(--paper)}
+.slide.coral{background:var(--coral);color:#fff}
+
+/* type */
+h1{font:700 88px/1.04 var(--serif);letter-spacing:-.5px}
+h2{font:700 56px/1.08 var(--serif);margin-bottom:28px;letter-spacing:-.3px}
+h3{font:700 30px/1.2 var(--serif);margin-bottom:8px}
+p,li,td,th{font-size:25px;line-height:1.42}
+.lead{font-size:32px;line-height:1.38;max-width:1180px}
+.muted{color:var(--muted)}
+.dark .muted{color:#A9A9B4}
+.eyebrow{font:700 19px/1 var(--sans);letter-spacing:2.5px;text-transform:uppercase;color:var(--coral);margin-bottom:22px}
+.dark .eyebrow,.coral .eyebrow{color:var(--coral2)}
+.coral .eyebrow{color:#FFD9CE}
+b.c,.c{color:var(--coral)}
+.dark .c{color:var(--coral2)}
+.sp{flex:1}
+
+/* layout */
+.cols{display:grid;grid-template-columns:1.15fr 1fr;gap:64px;flex:1;min-height:0}
+.cols.even{grid-template-columns:1fr 1fr}
+.stack>*+*{margin-top:22px}
+
+/* blocks */
+.obj{border-top:2px solid var(--ink);padding-top:14px}
+.obj b{display:block;font:700 18px/1 var(--sans);letter-spacing:2px;text-transform:uppercase;margin-bottom:8px}
+.ex{background:var(--white);border-left:5px solid var(--coral);padding:20px 26px}
+.ex .lbl{font:700 17px/1 var(--sans);letter-spacing:2px;text-transform:uppercase;color:var(--coral);margin-bottom:10px}
+.ex p{font-size:24px}
+.coral h1{color:#fff}
+.say{font-family:var(--serif);font-style:italic}
+.do{background:var(--ink);color:var(--paper);padding:30px 34px;border-radius:4px;display:flex;flex-direction:column}
+.do .lbl{font:700 18px/1 var(--sans);letter-spacing:2.5px;text-transform:uppercase;color:var(--coral2);margin-bottom:18px;display:flex;justify-content:space-between}
+.do .lbl span{color:#A9A9B4;letter-spacing:1px}
+.do ol{padding-left:30px}
+.do li{font-size:24px;margin-bottom:12px}
+.do li b{color:#fff}
+.do .note{font-size:20px;color:#B9B9C4;border-top:1px solid #34343E;padding-top:12px;margin-top:auto}
+kbd{font:600 21px var(--sans);background:#2A2A33;border:1px solid #444;border-radius:3px;padding:0 7px;white-space:nowrap}
+.paper kbd,.slide:not(.dark) .stack kbd{background:#ECEAE4;border-color:#CFCBC1}
+
+table{width:100%;border-collapse:collapse}
+th{font:700 18px/1.2 var(--sans);letter-spacing:1.5px;text-transform:uppercase;text-align:left;padding:0 18px 12px 0;border-bottom:2px solid var(--ink)}
+td{padding:13px 18px 13px 0;border-bottom:1px solid var(--line);vertical-align:top;font-size:23px}
+td:first-child{font-weight:700;white-space:nowrap}
+.dark th{border-color:var(--paper)}
+.dark td{border-color:#34343E}
+td.n,th.n{text-align:right;white-space:nowrap}
+
+pre.code{font:18px/1.5 var(--mono);background:var(--white);border:1px solid var(--line);padding:20px 24px;white-space:pre-wrap;overflow:auto;flex:1;min-height:0}
+.copy{font:700 18px var(--sans);letter-spacing:1px;text-transform:uppercase;background:var(--coral);color:#fff;border:0;padding:12px 20px;border-radius:3px;cursor:pointer;align-self:flex-start}
+.copy.ok{background:var(--green)}
+.row{display:flex;gap:16px;align-items:center}
+
+.flow{display:flex;align-items:stretch;gap:0;margin:8px 0 28px}
+.flow .n{flex:1;border:2px solid var(--ink);padding:16px 16px;background:var(--white)}
+.flow .n b{font:700 24px/1.15 var(--serif);display:block;margin-bottom:6px}
+.flow .n p{font-size:19px;line-height:1.3;color:var(--muted)}
+.flow .n.k{background:var(--ink);color:var(--paper)}
+.flow .n.k p{color:#B9B9C4}
+.flow .a{width:34px;display:flex;align-items:center;justify-content:center;font:700 28px var(--serif);color:var(--coral)}
+
+.big{font:700 120px/1 var(--serif);color:var(--coral)}
+.num{font:700 64px/1 var(--serif);color:var(--coral);margin-bottom:10px}
+.grid3{display:grid;grid-template-columns:repeat(3,1fr);gap:40px}
+.grid3 > div{border-top:2px solid currentColor;padding-top:16px}
+.grid5{display:grid;grid-template-columns:repeat(5,1fr);gap:28px}
+.grid5 > div{border-top:2px solid var(--ink);padding-top:14px}
+.grid5 p{font-size:21px}
+
+.md{font:21px/1.5 var(--mono);background:var(--white);border:1px solid var(--line);padding:22px 26px;white-space:pre-wrap}
+.md .h{color:var(--coral);font-weight:700}
+
+.qr{background:#fff;padding:22px;width:330px}
+.qr svg{display:block;width:100%;height:auto}
+
+.verdict{font:700 18px/1 var(--sans);letter-spacing:1.5px;padding:5px 10px;border-radius:2px;display:inline-block;margin-bottom:8px}
+.v-no{background:#F8DCD3;color:var(--coral)}
+.v-ok{background:#D6EBDD;color:var(--green)}
+s{text-decoration-color:var(--coral);text-decoration-thickness:2px}
+
+.foot{position:absolute;left:96px;right:96px;bottom:30px;display:flex;justify-content:space-between;font:16px var(--sans);letter-spacing:1px;color:#8A8A93}
+.dark .foot{color:#6E6E78}
+.coral .foot{color:#FFD9CE}
+
+#nav{position:fixed;right:12px;top:10px;opacity:.35;display:flex;gap:6px;z-index:9}
+#nav button{background:rgba(255,255,255,.12);color:#fff;border:0;width:40px;height:34px;font-size:18px;border-radius:3px;cursor:pointer}
+#nav:hover{opacity:1}#nav button:hover{background:rgba(255,255,255,.25)}
+@media print{#nav{display:none}}
+</style>
+</head>
+<body>
+<div id="stage">
+<!-- 1 PORTADA -->
+<section class="slide dark">
+  <div class="cols" style="grid-template-columns:1fr 560px;gap:72px;align-items:center">
+    <div>
+      <p class="eyebrow">Taller de repaso · 4 horas virtuales · ChatGPT + Supabase</p>
+      <h1 style="font-size:80px">Tu droguería en un solo cerebro</h1>
+      <p class="lead" style="margin-top:26px">Una base de datos que guarda todo y una IA con la que hablas para consultarla, analizarla y ponerla a trabajar sola.</p>
+      <div style="margin-top:40px;border-top:2px solid #34343E;padding-top:24px">
+        <p style="font:700 34px/1.2 var(--serif)">Andrés Felipe Restrepo Henao</p>
+        <p style="font-size:24px;margin-top:8px">Director de Mercadeo Digital · Marca · Ecommerce · Performance · IA</p>
+      </div>
+    </div>
+    <div class="row" style="gap:36px;align-items:flex-start">
+      <div><div class="qr" style="width:260px;padding:16px"><svg version="1.1" viewBox="0 0 39 39" xmlns="http://www.w3.org/2000/svg"><path d="M1,1H2V2H1zM2,1H3V2H2zM3,1H4V2H3zM4,1H5V2H4zM5,1H6V2H5zM6,1H7V2H6zM7,1H8V2H7zM10,1H11V2H10zM16,1H17V2H16zM22,1H23V2H22zM24,1H25V2H24zM25,1H26V2H25zM29,1H30V2H29zM31,1H32V2H31zM32,1H33V2H32zM33,1H34V2H33zM34,1H35V2H34zM35,1H36V2H35zM36,1H37V2H36zM37,1H38V2H37zM1,2H2V3H1zM7,2H8V3H7zM11,2H12V3H11zM13,2H14V3H13zM14,2H15V3H14zM16,2H17V3H16zM17,2H18V3H17zM21,2H22V3H21zM28,2H29V3H28zM29,2H30V3H29zM31,2H32V3H31zM37,2H38V3H37zM1,3H2V4H1zM3,3H4V4H3zM4,3H5V4H4zM5,3H6V4H5zM7,3H8V4H7zM9,3H10V4H9zM10,3H11V4H10zM12,3H13V4H12zM13,3H14V4H13zM16,3H17V4H16zM22,3H23V4H22zM24,3H25V4H24zM27,3H28V4H27zM31,3H32V4H31zM33,3H34V4H33zM34,3H35V4H34zM35,3H36V4H35zM37,3H38V4H37zM1,4H2V5H1zM3,4H4V5H3zM4,4H5V5H4zM5,4H6V5H5zM7,4H8V5H7zM9,4H10V5H9zM10,4H11V5H10zM11,4H12V5H11zM13,4H14V5H13zM16,4H17V5H16zM17,4H18V5H17zM18,4H19V5H18zM24,4H25V5H24zM25,4H26V5H25zM26,4H27V5H26zM27,4H28V5H27zM28,4H29V5H28zM31,4H32V5H31zM33,4H34V5H33zM34,4H35V5H34zM35,4H36V5H35zM37,4H38V5H37zM1,5H2V6H1zM3,5H4V6H3zM4,5H5V6H4zM5,5H6V6H5zM7,5H8V6H7zM9,5H10V6H9zM10,5H11V6H10zM11,5H12V6H11zM15,5H16V6H15zM18,5H19V6H18zM20,5H21V6H20zM21,5H22V6H21zM24,5H25V6H24zM26,5H27V6H26zM29,5H30V6H29zM31,5H32V6H31zM33,5H34V6H33zM34,5H35V6H34zM35,5H36V6H35zM37,5H38V6H37zM1,6H2V7H1zM7,6H8V7H7zM9,6H10V7H9zM11,6H12V7H11zM13,6H14V7H13zM14,6H15V7H14zM15,6H16V7H15zM18,6H19V7H18zM21,6H22V7H21zM23,6H24V7H23zM26,6H27V7H26zM27,6H28V7H27zM28,6H29V7H28zM29,6H30V7H29zM31,6H32V7H31zM37,6H38V7H37zM1,7H2V8H1zM2,7H3V8H2zM3,7H4V8H3zM4,7H5V8H4zM5,7H6V8H5zM6,7H7V8H6zM7,7H8V8H7zM9,7H10V8H9zM11,7H12V8H11zM13,7H14V8H13zM15,7H16V8H15zM17,7H18V8H17zM19,7H20V8H19zM21,7H22V8H21zM23,7H24V8H23zM25,7H26V8H25zM27,7H28V8H27zM29,7H30V8H29zM31,7H32V8H31zM32,7H33V8H32zM33,7H34V8H33zM34,7H35V8H34zM35,7H36V8H35zM36,7H37V8H36zM37,7H38V8H37zM9,8H10V9H9zM11,8H12V9H11zM12,8H13V9H12zM14,8H15V9H14zM15,8H16V9H15zM16,8H17V9H16zM17,8H18V9H17zM18,8H19V9H18zM19,8H20V9H19zM21,8H22V9H21zM22,8H23V9H22zM27,8H28V9H27zM1,9H2V10H1zM3,9H4V10H3zM4,9H5V10H4zM5,9H6V10H5zM6,9H7V10H6zM7,9H8V10H7zM10,9H11V10H10zM11,9H12V10H11zM12,9H13V10H12zM15,9H16V10H15zM16,9H17V10H16zM17,9H18V10H17zM20,9H21V10H20zM23,9H24V10H23zM25,9H26V10H25zM26,9H27V10H26zM28,9H29V10H28zM29,9H30V10H29zM31,9H32V10H31zM32,9H33V10H32zM33,9H34V10H33zM34,9H35V10H34zM35,9H36V10H35zM1,10H2V11H1zM3,10H4V11H3zM4,10H5V11H4zM5,10H6V11H5zM6,10H7V11H6zM8,10H9V11H8zM9,10H10V11H9zM13,10H14V11H13zM16,10H17V11H16zM19,10H20V11H19zM21,10H22V11H21zM24,10H25V11H24zM26,10H27V11H26zM29,10H30V11H29zM32,10H33V11H32zM36,10H37V11H36zM1,11H2V12H1zM2,11H3V12H2zM3,11H4V12H3zM4,11H5V12H4zM6,11H7V12H6zM7,11H8V12H7zM9,11H10V12H9zM10,11H11V12H10zM11,11H12V12H11zM13,11H14V12H13zM15,11H16V12H15zM16,11H17V12H16zM17,11H18V12H17zM18,11H19V12H18zM19,11H20V12H19zM20,11H21V12H20zM23,11H24V12H23zM25,11H26V12H25zM26,11H27V12H26zM27,11H28V12H27zM28,11H29V12H28zM29,11H30V12H29zM31,11H32V12H31zM32,11H33V12H32zM35,11H36V12H35zM36,11H37V12H36zM37,11H38V12H37zM3,12H4V13H3zM5,12H6V13H5zM6,12H7V13H6zM9,12H10V13H9zM10,12H11V13H10zM11,12H12V13H11zM12,12H13V13H12zM16,12H17V13H16zM19,12H20V13H19zM20,12H21V13H20zM21,12H22V13H21zM22,12H23V13H22zM24,12H25V13H24zM25,12H26V13H25zM28,12H29V13H28zM30,12H31V13H30zM33,12H34V13H33zM34,12H35V13H34zM37,12H38V13H37zM1,13H2V14H1zM2,13H3V14H2zM3,13H4V14H3zM4,13H5V14H4zM5,13H6V14H5zM7,13H8V14H7zM9,13H10V14H9zM11,13H12V14H11zM14,13H15V14H14zM16,13H17V14H16zM17,13H18V14H17zM18,13H19V14H18zM19,13H20V14H19zM20,13H21V14H20zM23,13H24V14H23zM26,13H27V14H26zM27,13H28V14H27zM28,13H29V14H28zM29,13H30V14H29zM30,13H31V14H30zM31,13H32V14H31zM32,13H33V14H32zM33,13H34V14H33zM34,13H35V14H34zM35,13H36V14H35zM36,13H37V14H36zM37,13H38V14H37zM1,14H2V15H1zM2,14H3V15H2zM5,14H6V15H5zM8,14H9V15H8zM12,14H13V15H12zM14,14H15V15H14zM17,14H18V15H17zM19,14H20V15H19zM20,14H21V15H20zM21,14H22V15H21zM24,14H25V15H24zM26,14H27V15H26zM29,14H30V15H29zM32,14H33V15H32zM3,15H4V16H3zM4,15H5V16H4zM7,15H8V16H7zM15,15H16V16H15zM16,15H17V16H16zM17,15H18V16H17zM19,15H20V16H19zM21,15H22V16H21zM22,15H23V16H22zM25,15H26V16H25zM27,15H28V16H27zM28,15H29V16H28zM29,15H30V16H29zM31,15H32V16H31zM32,15H33V16H32zM33,15H34V16H33zM34,15H35V16H34zM36,15H37V16H36zM37,15H38V16H37zM1,16H2V17H1zM2,16H3V17H2zM4,16H5V17H4zM6,16H7V17H6zM8,16H9V17H8zM9,16H10V17H9zM10,16H11V17H10zM11,16H12V17H11zM12,16H13V17H12zM16,16H17V17H16zM17,16H18V17H17zM21,16H22V17H21zM22,16H23V17H22zM25,16H26V17H25zM27,16H28V17H27zM28,16H29V17H28zM29,16H30V17H29zM30,16H31V17H30zM31,16H32V17H31zM32,16H33V17H32zM33,16H34V17H33zM5,17H6V18H5zM6,17H7V18H6zM7,17H8V18H7zM10,17H11V18H10zM14,17H15V18H14zM15,17H16V18H15zM16,17H17V18H16zM19,17H20V18H19zM21,17H22V18H21zM23,17H24V18H23zM24,17H25V18H24zM26,17H27V18H26zM27,17H28V18H27zM28,17H29V18H28zM31,17H32V18H31zM33,17H34V18H33zM35,17H36V18H35zM36,17H37V18H36zM1,18H2V19H1zM6,18H7V19H6zM8,18H9V19H8zM11,18H12V19H11zM12,18H13V19H12zM14,18H15V19H14zM16,18H17V19H16zM17,18H18V19H17zM18,18H19V19H18zM23,18H24V19H23zM24,18H25V19H24zM26,18H27V19H26zM29,18H30V19H29zM32,18H33V19H32zM35,18H36V19H35zM36,18H37V19H36zM4,19H5V20H4zM6,19H7V20H6zM7,19H8V20H7zM8,19H9V20H8zM10,19H11V20H10zM13,19H14V20H13zM21,19H22V20H21zM22,19H23V20H22zM25,19H26V20H25zM26,19H27V20H26zM27,19H28V20H27zM28,19H29V20H28zM31,19H32V20H31zM32,19H33V20H32zM36,19H37V20H36zM37,19H38V20H37zM2,20H3V21H2zM3,20H4V21H3zM4,20H5V21H4zM6,20H7V21H6zM8,20H9V21H8zM10,20H11V21H10zM13,20H14V21H13zM15,20H16V21H15zM17,20H18V21H17zM22,20H23V21H22zM23,20H24V21H23zM24,20H25V21H24zM25,20H26V21H25zM27,20H28V21H27zM28,20H29V21H28zM30,20H31V21H30zM31,20H32V21H31zM32,20H33V21H32zM33,20H34V21H33zM37,20H38V21H37zM1,21H2V22H1zM3,21H4V22H3zM5,21H6V22H5zM6,21H7V22H6zM7,21H8V22H7zM8,21H9V22H8zM9,21H10V22H9zM11,21H12V22H11zM12,21H13V22H12zM18,21H19V22H18zM21,21H22V22H21zM23,21H24V22H23zM25,21H26V22H25zM26,21H27V22H26zM28,21H29V22H28zM29,21H30V22H29zM30,21H31V22H30zM31,21H32V22H31zM33,21H34V22H33zM34,21H35V22H34zM35,21H36V22H35zM1,22H2V23H1zM2,22H3V23H2zM3,22H4V23H3zM9,22H10V23H9zM10,22H11V23H10zM14,22H15V23H14zM17,22H18V23H17zM18,22H19V23H18zM19,22H20V23H19zM20,22H21V23H20zM21,22H22V23H21zM22,22H23V23H22zM24,22H25V23H24zM29,22H30V23H29zM34,22H35V23H34zM1,23H2V24H1zM2,23H3V24H2zM6,23H7V24H6zM7,23H8V24H7zM10,23H11V24H10zM11,23H12V24H11zM13,23H14V24H13zM14,23H15V24H14zM16,23H17V24H16zM17,23H18V24H17zM18,23H19V24H18zM21,23H22V24H21zM22,23H23V24H22zM23,23H24V24H23zM25,23H26V24H25zM26,23H27V24H26zM28,23H29V24H28zM29,23H30V24H29zM30,23H31V24H30zM32,23H33V24H32zM33,23H34V24H33zM34,23H35V24H34zM36,23H37V24H36zM37,23H38V24H37zM1,24H2V25H1zM2,24H3V25H2zM3,24H4V25H3zM4,24H5V25H4zM5,24H6V25H5zM8,24H9V25H8zM9,24H10V25H9zM10,24H11V25H10zM11,24H12V25H11zM13,24H14V25H13zM15,24H16V25H15zM18,24H19V25H18zM19,24H20V25H19zM20,24H21V25H20zM22,24H23V25H22zM27,24H28V25H27zM29,24H30V25H29zM30,24H31V25H30zM32,24H33V25H32zM33,24H34V25H33zM36,24H37V25H36zM37,24H38V25H37zM6,25H7V26H6zM7,25H8V26H7zM10,25H11V26H10zM11,25H12V26H11zM13,25H14V26H13zM14,25H15V26H14zM15,25H16V26H15zM17,25H18V26H17zM23,25H24V26H23zM25,25H26V26H25zM26,25H27V26H26zM27,25H28V26H27zM28,25H29V26H28zM29,25H30V26H29zM30,25H31V26H30zM31,25H32V26H31zM33,25H34V26H33zM35,25H36V26H35zM1,26H2V27H1zM2,26H3V27H2zM5,26H6V27H5zM8,26H9V27H8zM9,26H10V27H9zM10,26H11V27H10zM12,26H13V27H12zM13,26H14V27H13zM16,26H17V27H16zM18,26H19V27H18zM19,26H20V27H19zM21,26H22V27H21zM24,26H25V27H24zM26,26H27V27H26zM29,26H30V27H29zM30,26H31V27H30zM34,26H35V27H34zM1,27H2V28H1zM3,27H4V28H3zM4,27H5V28H4zM7,27H8V28H7zM11,27H12V28H11zM14,27H15V28H14zM16,27H17V28H16zM17,27H18V28H17zM20,27H21V28H20zM23,27H24V28H23zM26,27H27V28H26zM27,27H28V28H27zM28,27H29V28H28zM29,27H30V28H29zM30,27H31V28H30zM33,27H34V28H33zM35,27H36V28H35zM36,27H37V28H36zM37,27H38V28H37zM1,28H2V29H1zM3,28H4V29H3zM5,28H6V29H5zM10,28H11V29H10zM12,28H13V29H12zM14,28H15V29H14zM16,28H17V29H16zM20,28H21V29H20zM21,28H22V29H21zM22,28H23V29H22zM23,28H24V29H23zM28,28H29V29H28zM29,28H30V29H29zM32,28H33V29H32zM33,28H34V29H33zM37,28H38V29H37zM1,29H2V30H1zM4,29H5V30H4zM5,29H6V30H5zM7,29H8V30H7zM11,29H12V30H11zM12,29H13V30H12zM16,29H17V30H16zM18,29H19V30H18zM20,29H21V30H20zM21,29H22V30H21zM26,29H27V30H26zM27,29H28V30H27zM28,29H29V30H28zM29,29H30V30H29zM30,29H31V30H30zM31,29H32V30H31zM32,29H33V30H32zM33,29H34V30H33zM34,29H35V30H34zM35,29H36V30H35zM9,30H10V31H9zM11,30H12V31H11zM13,30H14V31H13zM14,30H15V31H14zM15,30H16V31H15zM17,30H18V31H17zM19,30H20V31H19zM20,30H21V31H20zM21,30H22V31H21zM24,30H25V31H24zM28,30H29V31H28zM29,30H30V31H29zM33,30H34V31H33zM34,30H35V31H34zM1,31H2V32H1zM2,31H3V32H2zM3,31H4V32H3zM4,31H5V32H4zM5,31H6V32H5zM6,31H7V32H6zM7,31H8V32H7zM14,31H15V32H14zM15,31H16V32H15zM16,31H17V32H16zM19,31H20V32H19zM21,31H22V32H21zM22,31H23V32H22zM23,31H24V32H23zM27,31H28V32H27zM29,31H30V32H29zM31,31H32V32H31zM33,31H34V32H33zM35,31H36V32H35zM36,31H37V32H36zM37,31H38V32H37zM1,32H2V33H1zM7,32H8V33H7zM9,32H10V33H9zM10,32H11V33H10zM13,32H14V33H13zM14,32H15V33H14zM21,32H22V33H21zM22,32H23V33H22zM23,32H24V33H23zM25,32H26V33H25zM27,32H28V33H27zM29,32H30V33H29zM33,32H34V33H33zM34,32H35V33H34zM37,32H38V33H37zM1,33H2V34H1zM3,33H4V34H3zM4,33H5V34H4zM5,33H6V34H5zM7,33H8V34H7zM9,33H10V34H9zM10,33H11V34H10zM12,33H13V34H12zM13,33H14V34H13zM15,33H16V34H15zM16,33H17V34H16zM19,33H20V34H19zM23,33H24V34H23zM24,33H25V34H24zM25,33H26V34H25zM26,33H27V34H26zM27,33H28V34H27zM28,33H29V34H28zM29,33H30V34H29zM30,33H31V34H30zM31,33H32V34H31zM32,33H33V34H32zM33,33H34V34H33zM35,33H36V34H35zM36,33H37V34H36zM37,33H38V34H37zM1,34H2V35H1zM3,34H4V35H3zM4,34H5V35H4zM5,34H6V35H5zM7,34H8V35H7zM9,34H10V35H9zM10,34H11V35H10zM12,34H13V35H12zM14,34H15V35H14zM16,34H17V35H16zM17,34H18V35H17zM24,34H25V35H24zM27,34H28V35H27zM29,34H30V35H29zM30,34H31V35H30zM31,34H32V35H31zM33,34H34V35H33zM35,34H36V35H35zM37,34H38V35H37zM1,35H2V36H1zM3,35H4V36H3zM4,35H5V36H4zM5,35H6V36H5zM7,35H8V36H7zM9,35H10V36H9zM10,35H11V36H10zM11,35H12V36H11zM12,35H13V36H12zM13,35H14V36H13zM14,35H15V36H14zM19,35H20V36H19zM23,35H24V36H23zM25,35H26V36H25zM26,35H27V36H26zM27,35H28V36H27zM29,35H30V36H29zM35,35H36V36H35zM36,35H37V36H36zM37,35H38V36H37zM1,36H2V37H1zM7,36H8V37H7zM11,36H12V37H11zM12,36H13V37H12zM13,36H14V37H13zM17,36H18V37H17zM21,36H22V37H21zM22,36H23V37H22zM23,36H24V37H23zM24,36H25V37H24zM25,36H26V37H25zM27,36H28V37H27zM28,36H29V37H28zM29,36H30V37H29zM31,36H32V37H31zM33,36H34V37H33zM37,36H38V37H37zM1,37H2V38H1zM2,37H3V38H2zM3,37H4V38H3zM4,37H5V38H4zM5,37H6V38H5zM6,37H7V38H6zM7,37H8V38H7zM9,37H10V38H9zM11,37H12V38H11zM13,37H14V38H13zM15,37H16V38H15zM17,37H18V38H17zM18,37H19V38H18zM20,37H21V38H20zM23,37H24V38H23zM25,37H26V38H25zM26,37H27V38H26zM27,37H28V38H27zM33,37H34V38H33zM34,37H35V38H34zM35,37H36V38H35zM36,37H37V38H36zM37,37H38V38H37z" fill="#000000" fill-opacity="1" fill-rule="nonzero" stroke="none"/></svg></div><p style="font-size:21px;margin-top:12px"><b>Las diapositivas</b><br><span class="muted">Síguelas en tu celular.</span></p></div>
+      <div><div class="qr" style="width:260px;padding:16px"><svg  version="1.1" viewBox="0 0 27 27" xmlns="http://www.w3.org/2000/svg"><path d="M1,1H2V2H1zM2,1H3V2H2zM3,1H4V2H3zM4,1H5V2H4zM5,1H6V2H5zM6,1H7V2H6zM7,1H8V2H7zM9,1H10V2H9zM10,1H11V2H10zM11,1H12V2H11zM13,1H14V2H13zM14,1H15V2H14zM17,1H18V2H17zM19,1H20V2H19zM20,1H21V2H20zM21,1H22V2H21zM22,1H23V2H22zM23,1H24V2H23zM24,1H25V2H24zM25,1H26V2H25zM1,2H2V3H1zM7,2H8V3H7zM10,2H11V3H10zM11,2H12V3H11zM17,2H18V3H17zM19,2H20V3H19zM25,2H26V3H25zM1,3H2V4H1zM3,3H4V4H3zM4,3H5V4H4zM5,3H6V4H5zM7,3H8V4H7zM9,3H10V4H9zM11,3H12V4H11zM12,3H13V4H12zM14,3H15V4H14zM15,3H16V4H15zM17,3H18V4H17zM19,3H20V4H19zM21,3H22V4H21zM22,3H23V4H22zM23,3H24V4H23zM25,3H26V4H25zM1,4H2V5H1zM3,4H4V5H3zM4,4H5V5H4zM5,4H6V5H5zM7,4H8V5H7zM11,4H12V5H11zM13,4H14V5H13zM14,4H15V5H14zM17,4H18V5H17zM19,4H20V5H19zM21,4H22V5H21zM22,4H23V5H22zM23,4H24V5H23zM25,4H26V5H25zM1,5H2V6H1zM3,5H4V6H3zM4,5H5V6H4zM5,5H6V6H5zM7,5H8V6H7zM10,5H11V6H10zM11,5H12V6H11zM12,5H13V6H12zM13,5H14V6H13zM14,5H15V6H14zM17,5H18V6H17zM19,5H20V6H19zM21,5H22V6H21zM22,5H23V6H22zM23,5H24V6H23zM25,5H26V6H25zM1,6H2V7H1zM7,6H8V7H7zM9,6H10V7H9zM14,6H15V7H14zM17,6H18V7H17zM19,6H20V7H19zM25,6H26V7H25zM1,7H2V8H1zM2,7H3V8H2zM3,7H4V8H3zM4,7H5V8H4zM5,7H6V8H5zM6,7H7V8H6zM7,7H8V8H7zM9,7H10V8H9zM11,7H12V8H11zM13,7H14V8H13zM15,7H16V8H15zM17,7H18V8H17zM19,7H20V8H19zM20,7H21V8H20zM21,7H22V8H21zM22,7H23V8H22zM23,7H24V8H23zM24,7H25V8H24zM25,7H26V8H25zM10,8H11V9H10zM11,8H12V9H11zM12,8H13V9H12zM13,8H14V9H13zM16,8H17V9H16zM17,8H18V9H17zM1,9H2V10H1zM3,9H4V10H3zM7,9H8V10H7zM8,9H9V10H8zM12,9H13V10H12zM13,9H14V10H13zM15,9H16V10H15zM16,9H17V10H16zM20,9H21V10H20zM23,9H24V10H23zM25,9H26V10H25zM4,10H5V11H4zM9,10H10V11H9zM12,10H13V11H12zM13,10H14V11H13zM15,10H16V11H15zM16,10H17V11H16zM19,10H20V11H19zM20,10H21V11H20zM22,10H23V11H22zM24,10H25V11H24zM25,10H26V11H25zM1,11H2V12H1zM2,11H3V12H2zM3,11H4V12H3zM4,11H5V12H4zM5,11H6V12H5zM6,11H7V12H6zM7,11H8V12H7zM8,11H9V12H8zM10,11H11V12H10zM11,11H12V12H11zM12,11H13V12H12zM15,11H16V12H15zM16,11H17V12H16zM18,11H19V12H18zM19,11H20V12H19zM22,11H23V12H22zM23,11H24V12H23zM25,11H26V12H25zM1,12H2V13H1zM5,12H6V13H5zM6,12H7V13H6zM8,12H9V13H8zM13,12H14V13H13zM17,12H18V13H17zM18,12H19V13H18zM20,12H21V13H20zM22,12H23V13H22zM1,13H2V14H1zM2,13H3V14H2zM4,13H5V14H4zM5,13H6V14H5zM7,13H8V14H7zM9,13H10V14H9zM11,13H12V14H11zM12,13H13V14H12zM13,13H14V14H13zM15,13H16V14H15zM16,13H17V14H16zM18,13H19V14H18zM19,13H20V14H19zM25,13H26V14H25zM2,14H3V15H2zM3,14H4V15H3zM6,14H7V15H6zM8,14H9V15H8zM10,14H11V15H10zM11,14H12V15H11zM15,14H16V15H15zM16,14H17V15H16zM19,14H20V15H19zM20,14H21V15H20zM24,14H25V15H24zM25,14H26V15H25zM1,15H2V16H1zM2,15H3V16H2zM6,15H7V16H6zM7,15H8V16H7zM8,15H9V16H8zM10,15H11V16H10zM11,15H12V16H11zM12,15H13V16H12zM14,15H15V16H14zM16,15H17V16H16zM22,15H23V16H22zM23,15H24V16H23zM25,15H26V16H25zM3,16H4V17H3zM4,16H5V17H4zM10,16H11V17H10zM11,16H12V17H11zM12,16H13V17H12zM13,16H14V17H13zM16,16H17V17H16zM17,16H18V17H17zM19,16H20V17H19zM20,16H21V17H20zM21,16H22V17H21zM22,16H23V17H22zM1,17H2V18H1zM2,17H3V18H2zM4,17H5V18H4zM6,17H7V18H6zM7,17H8V18H7zM8,17H9V18H8zM11,17H12V18H11zM12,17H13V18H12zM15,17H16V18H15zM17,17H18V18H17zM18,17H19V18H18zM19,17H20V18H19zM20,17H21V18H20zM21,17H22V18H21zM24,17H25V18H24zM9,18H10V19H9zM10,18H11V19H10zM11,18H12V19H11zM12,18H13V19H12zM14,18H15V19H14zM15,18H16V19H15zM17,18H18V19H17zM21,18H22V19H21zM25,18H26V19H25zM1,19H2V20H1zM2,19H3V20H2zM3,19H4V20H3zM4,19H5V20H4zM5,19H6V20H5zM6,19H7V20H6zM7,19H8V20H7zM9,19H10V20H9zM10,19H11V20H10zM11,19H12V20H11zM12,19H13V20H12zM13,19H14V20H13zM14,19H15V20H14zM15,19H16V20H15zM17,19H18V20H17zM19,19H20V20H19zM21,19H22V20H21zM25,19H26V20H25zM1,20H2V21H1zM7,20H8V21H7zM10,20H11V21H10zM13,20H14V21H13zM15,20H16V21H15zM17,20H18V21H17zM21,20H22V21H21zM25,20H26V21H25zM1,21H2V22H1zM3,21H4V22H3zM4,21H5V22H4zM5,21H6V22H5zM7,21H8V22H7zM10,21H11V22H10zM12,21H13V22H12zM15,21H16V22H15zM16,21H17V22H16zM17,21H18V22H17zM18,21H19V22H18zM19,21H20V22H19zM20,21H21V22H20zM21,21H22V22H21zM24,21H25V22H24zM1,22H2V23H1zM3,22H4V23H3zM4,22H5V23H4zM5,22H6V23H5zM7,22H8V23H7zM10,22H11V23H10zM11,22H12V23H11zM12,22H13V23H12zM15,22H16V23H15zM16,22H17V23H16zM18,22H19V23H18zM21,22H22V23H21zM23,22H24V23H23zM24,22H25V23H24zM1,23H2V24H1zM3,23H4V24H3zM4,23H5V24H4zM5,23H6V24H5zM7,23H8V24H7zM9,23H10V24H9zM10,23H11V24H10zM11,23H12V24H11zM12,23H13V24H12zM13,23H14V24H13zM14,23H15V24H14zM15,23H16V24H15zM17,23H18V24H17zM18,23H19V24H18zM20,23H21V24H20zM21,23H22V24H21zM22,23H23V24H22zM24,23H25V24H24zM25,23H26V24H25zM1,24H2V25H1zM7,24H8V25H7zM10,24H11V25H10zM17,24H18V25H17zM18,24H19V25H18zM19,24H20V25H19zM20,24H21V25H20zM21,24H22V25H21zM1,25H2V26H1zM2,25H3V26H2zM3,25H4V26H3zM4,25H5V26H4zM5,25H6V26H5zM6,25H7V26H6zM7,25H8V26H7zM9,25H10V26H9zM10,25H11V26H10zM11,25H12V26H11zM15,25H16V26H15zM17,25H18V26H17zM19,25H20V26H19zM22,25H23V26H22zM25,25H26V26H25z" id="qr-path" fill="#000000" fill-opacity="1" fill-rule="nonzero" stroke="none"/></svg>
+</div><p style="font-size:21px;margin-top:12px"><b>Escríbeme por WhatsApp</b><br><span class="muted">302 249 0847</span></p></div>
+    </div>
+  </div>
+</section>
+
+<!-- 2 LO QUE VAS A HACER -->
+<section class="slide dark">
+  <p class="eyebrow">Lo que vas a hacer hoy</p>
+  <h2>Tres bloques. Cero prompts para copiar.</h2>
+  <div class="grid3" style="margin-top:14px">
+    <div><p class="num">1</p><h3>La base</h3><p class="muted">Creas tus tablas pidiéndoselo a la IA y cargas inventario, ventas y facturas de proveedor.</p></div>
+    <div><p class="num">2</p><h3>El tablero</h3><p class="muted">Le preguntas a tu base cuánto vendiste, qué se acaba y qué se vence, y pides los gráficos.</p></div>
+    <div><p class="num">3</p><h3>El agente 24/7</h3><p class="muted">Una tarea que revisa la base sola y te avisa sin que se lo pidas.</p></div>
+  </div>
+  <div class="sp"></div>
+  <div class="ex" style="background:#22222B;color:var(--paper)"><p class="lbl">La regla de hoy</p><p>Yo te doy el reto y las pistas. El prompt lo escribes tú. Si mañana quieres hacer esto con tu droguería, nadie te va a dar el prompt hecho.</p></div>
+</section>
+
+<!-- 3 CÓMO FUNCIONA -->
+<section class="slide dark">
+  <p class="eyebrow">Cómo funciona</p>
+  <h2>Supabase recuerda. ChatGPT conversa.</h2>
+  <div class="flow" style="margin-top:10px">
+    <div class="n k"><b>Tú</b><p>Preguntas en español: “¿qué productos están por debajo del mínimo?”</p></div>
+    <div class="a">→</div>
+    <div class="n k"><b>ChatGPT</b><p>Entiende la pregunta y la convierte en una consulta a tu base.</p></div>
+    <div class="a">→</div>
+    <div class="n k"><b>App de Supabase</b><p>La conexión oficial entre ChatGPT y tu base. Lleva y trae los datos.</p></div>
+    <div class="a">→</div>
+    <div class="n k"><b>Supabase</b><p>Responde con los datos reales. Nada se inventa.</p></div>
+  </div>
+  <div class="sp"></div>
+  <p class="muted">Sin Make, sin WhatsApp, sin código. Lo que antes conectábamos con cables, hoy lo conecta la app oficial de Supabase dentro de ChatGPT. Funciona en los planes de pago de ChatGPT (Plus, Pro, Team, Enterprise).</p>
+</section>
+
+<!-- 4 REPASO PROMPT -->
+<section class="slide dark">
+  <p class="eyebrow">Repaso · Cómo pedir bien</p>
+  <h2>Antes de escribir, revisa estas cinco cosas.</h2>
+  <div class="grid5" style="margin-top:10px">
+    <div style="border-color:var(--paper)"><h3>Contexto</h3><p class="muted">¿Sabe que es una droguería y qué hay en tu base?</p></div>
+    <div style="border-color:var(--paper)"><h3>Rol</h3><p class="muted">¿Le dijiste quién es? Analista, administrador, vigía.</p></div>
+    <div style="border-color:var(--paper)"><h3>Ejemplo</h3><p class="muted">¿Le mostraste cómo quieres la respuesta?</p></div>
+    <div style="border-color:var(--paper)"><h3>Acción</h3><p class="muted">¿Qué tabla, qué periodo, qué cálculo?</p></div>
+    <div style="border-color:var(--paper)"><h3>Resultado</h3><p class="muted">¿Tabla, gráfico, tres líneas, un aviso?</p></div>
+  </div>
+  <div class="sp"></div>
+  <p class="muted">Es el método CREAR. Si la respuesta salió mal, casi siempre faltó una de estas cinco cosas. Corrige el prompt, no le pelees a la IA.</p>
+</section>
+
+<!-- 5 SEGURIDAD -->
+<section class="slide dark">
+  <p class="eyebrow">Antes de conectar nada</p>
+  <h2>Esta conexión es poderosa. Úsala con cuidado.</h2>
+  <div class="grid3" style="margin-top:6px">
+    <div style="border-color:var(--paper)"><h3>Puede borrar</h3><p class="muted">La app de Supabase puede crear, cambiar y borrar tablas. Hoy trabajas en un proyecto de práctica con datos ficticios, nunca en la base real de tu droguería.</p></div>
+    <div style="border-color:var(--paper)"><h3>Aprueba antes</h3><p class="muted">Deja activado que ChatGPT te pida permiso antes de cambiar algo. Lee qué va a hacer antes de tocar <b>Aprobar</b>.</p></div>
+    <div style="border-color:var(--paper)"><h3>Sin datos sensibles</h3><p class="muted">Nunca guardes el nombre de un cliente junto a un medicamento: es un dato de salud y la Ley 1581 lo protege. Usa códigos de cliente.</p></div>
+  </div>
+  <div class="sp"></div>
+  <p class="muted">Con tu droguería real, la conexión se puede dejar en modo de solo lectura: puede consultar, pero no cambiar nada.</p>
+</section>
+
+<!-- 6 PREPARACIÓN -->
+<section class="slide">
+  <p class="eyebrow">Ahora tú · Preparación · 20 min</p>
+  <h2>Crea el proyecto y conecta ChatGPT.</h2>
+  <div class="cols even" style="gap:48px">
+    <div class="do">
+      <p class="lbl">En Supabase <span>10 min</span></p>
+      <ol>
+        <li>En <b>supabase.com</b>, toca <kbd>New project</kbd>.</li>
+        <li>Nombre: <b>repaso</b>. Región: São Paulo. Guarda la contraseña.</li>
+        <li>Toca <kbd>Create new project</kbd> y espera unos 2 minutos.</li>
+        <li>Descarga los tres archivos de práctica:</li>
+      </ol>
+      <p style="margin-top:6px"><a class="copy" href="supa/productos.csv" download style="display:inline-block;text-decoration:none">Productos</a> <a class="copy" href="supa/ventas.csv" download style="display:inline-block;text-decoration:none">Ventas</a> <a class="copy" href="supa/facturas_proveedor.csv" download style="display:inline-block;text-decoration:none">Facturas</a></p>
+    </div>
+    <div class="do">
+      <p class="lbl">En ChatGPT <span>10 min</span></p>
+      <ol>
+        <li>Abre el directorio de <b>Plugins</b> (antes se llamaba directorio de apps) y busca <b>Supabase</b>.</li>
+        <li>Toca <kbd>Conectar</kbd> y autoriza tu organización de Supabase.</li>
+        <li>Abre un <b>Proyecto</b> nuevo de ChatGPT llamado <b>Droguería</b>. Ahí harás todos los ejercicios.</li>
+        <li>Primera prueba: pregúntale qué proyectos ves en tu Supabase. Debe nombrar <b>repaso</b>.</li>
+      </ol>
+      <p class="note">Si no ves Supabase: revisa que tengas un plan de pago de ChatGPT. Plan B: Claude, al final de las diapositivas.</p>
+    </div>
+  </div>
+</section>
+
+<!-- 7 BLOQUE 1 -->
+<section class="slide coral">
+  <p class="eyebrow">Bloque 1 · 40 min</p>
+  <h1 style="font-size:96px">La base</h1>
+  <p class="lead" style="margin-top:28px">Una base de datos bien armada es la diferencia entre “la IA me ayudó” y “la IA me inventó un número”.</p>
+</section>
+
+<!-- 8 EJERCICIO 1 -->
+<section class="slide">
+  <p class="eyebrow">Ahora tú · Ejercicio 1 · 20 min</p>
+  <h2>Haz que ChatGPT cree tus tres tablas.</h2>
+  <div class="cols">
+    <div class="do">
+      <p class="lbl">El reto <span>20 min</span></p>
+      <ol>
+        <li>Pídele a ChatGPT que cree en el proyecto <b>repaso</b> las tablas <b>productos</b>, <b>ventas</b> y <b>facturas_proveedor</b>, con las mismas columnas de los archivos.</li>
+        <li>Lee lo que va a hacer antes de aprobar.</li>
+        <li>Carga cada archivo a mano: en Supabase, <kbd>Table Editor</kbd> → abre la tabla → <kbd>Insert</kbd> → <kbd>Import data from CSV</kbd>.</li>
+      </ol>
+      <p class="note">Comprueba: 32 productos, 929 líneas de venta y 12 facturas.</p>
+    </div>
+    <div class="stack">
+      <div class="ex"><p class="lbl">Pistas para tu prompt</p><p>· Adjunta los archivos o copia la primera línea de cada uno: ahí están los nombres de las columnas.<br>· Dile qué columnas son números, cuáles fechas y cuáles texto.<br>· Pídele que el <b>sku</b> sea único en productos.<br>· Pídele que te explique en una línea qué hace cada tabla antes de crearla.</p></div>
+      <div class="ex"><p class="lbl">Si falla la carga</p><p>Casi siempre es una columna con otro nombre o con otro tipo. Copia el error y pégaselo a ChatGPT: que te diga qué columna corregir.</p></div>
+    </div>
+  </div>
+</section>
+
+<!-- 9 EJERCICIO 2 -->
+<section class="slide">
+  <p class="eyebrow">Ahora tú · Ejercicio 2 · 20 min</p>
+  <h2>Ponle a tu base una vista que avise.</h2>
+  <div class="cols">
+    <div class="do">
+      <p class="lbl">El reto <span>20 min</span></p>
+      <ol>
+        <li>Pide una <b>vista</b> llamada <b>por_pedir</b>: los productos que tienen menos unidades que su mínimo.</li>
+        <li>Pide una segunda vista, <b>por_vencer</b>: los productos que se vencen en los próximos 90 días.</li>
+        <li>Ábrelas en el <kbd>Table Editor</kbd> y revisa que tengan sentido.</li>
+      </ol>
+      <p class="note">Comprueba: en <b>por_pedir</b> deben salir 6 productos, entre ellos ibuprofeno, omeprazol y la crema antipañalitis.</p>
+    </div>
+    <div class="stack">
+      <div class="ex"><p class="lbl">Qué es una vista</p><p>Una pregunta guardada. No copia datos: cada vez que la abres, mira la tabla y te muestra la respuesta del día.</p></div>
+      <div class="ex"><p class="lbl">Pistas para tu prompt</p><p>· Dile qué dos columnas comparar para “por pedir”.<br>· Dile qué columna tiene la fecha de vencimiento y desde qué fecha contar.<br>· Pide que muestre solo las columnas que el dueño necesita para actuar.</p></div>
+    </div>
+  </div>
+</section>
+
+<!-- 10 BLOQUE 2 -->
+<section class="slide coral">
+  <p class="eyebrow">Bloque 2 · 60 min</p>
+  <h1 style="font-size:96px">El tablero</h1>
+  <p class="lead" style="margin-top:28px">Un indicador no es un número bonito. Es una pregunta del dueño, un número real y una decisión.</p>
+</section>
+
+<!-- 11 LAS PREGUNTAS DEL DUEÑO -->
+<section class="slide dark">
+  <p class="eyebrow">Concepto · Las preguntas del dueño</p>
+  <h2>Cinco preguntas que todo dueño debería poder responder hoy.</h2>
+  <table>
+    <tr><th>La pregunta</th><th>El indicador</th><th>La decisión que dispara</th></tr>
+    <tr><td>¿Cuánto vendí?</td><td style="white-space:normal">Ventas y número de pedidos</td><td style="white-space:normal">¿Voy bien o mal frente al mes pasado?</td></tr>
+    <tr><td>¿Cuánto me compra cada cliente?</td><td style="white-space:normal">Ticket promedio</td><td style="white-space:normal">¿Vale la pena un combo o un domicilio mínimo?</td></tr>
+    <tr><td>¿Cuánto me queda?</td><td style="white-space:normal">Margen bruto</td><td style="white-space:normal">¿Qué categorías me dejan plata?</td></tr>
+    <tr><td>¿Qué se me acaba o se vence?</td><td style="white-space:normal">Por pedir y por vencer</td><td style="white-space:normal">¿Qué pido hoy y qué rebajo?</td></tr>
+    <tr><td>¿Cuánto debo?</td><td style="white-space:normal">Facturas pendientes</td><td style="white-space:normal">¿Qué pago primero?</td></tr>
+  </table>
+</section>
+
+<!-- 12 EJERCICIO 3 -->
+<section class="slide">
+  <p class="eyebrow">Ahora tú · Ejercicio 3 · 20 min</p>
+  <h2>Pregúntale a tu base cómo va el negocio.</h2>
+  <div class="cols">
+    <div class="do">
+      <p class="lbl">El reto <span>20 min</span></p>
+      <ol>
+        <li>Pide ventas totales, número de pedidos, ticket promedio y unidades vendidas.</li>
+        <li>Pide el margen bruto en pesos y en porcentaje.</li>
+        <li>Pide las ventas por canal: mostrador, domicilio y WhatsApp.</li>
+      </ol>
+      <p class="note">Comprueba: $23.816.300 en ventas, 524 pedidos, ticket de $45.451, 1.160 unidades y margen de $9.782.900 (41,1 %).</p>
+    </div>
+    <div class="stack">
+      <div class="ex"><p class="lbl">Pistas para tu prompt</p><p>· Dile qué tablas cruzar: el costo está en productos, las ventas en ventas.<br>· Explícale qué es un pedido: varias líneas pueden ser del mismo pedido.<br>· Pide la respuesta en una tabla corta.</p></div>
+      <div class="ex"><p class="lbl">Si tu número no cuadra</p><p>Pregúntale: “¿cómo lo calculaste?”. Casi siempre contó líneas en vez de pedidos, o se olvidó de multiplicar por la cantidad.</p></div>
+    </div>
+  </div>
+</section>
+
+<!-- 13 EJERCICIO 4 -->
+<section class="slide">
+  <p class="eyebrow">Ahora tú · Ejercicio 4 · 20 min</p>
+  <h2>Hazle las preguntas que te hacen decidir.</h2>
+  <div class="cols">
+    <div class="do">
+      <p class="lbl">El reto <span>20 min</span></p>
+      <ol>
+        <li>¿Cuáles son los 5 productos que más plata me dejan, no los que más se venden?</li>
+        <li>¿Cuánto le debo a proveedores y qué factura vence primero?</li>
+        <li>Inventa tú una tercera pregunta que te haya quitado el sueño en la droguería.</li>
+      </ol>
+      <p class="note">Comprueba: debes $24.360.000 en 8 facturas pendientes. El producto que más vende en pesos es el tensiómetro digital ($2.780.000).</p>
+    </div>
+    <div class="stack">
+      <div class="ex"><p class="lbl">Pistas para tu prompt</p><p>· “Más plata” no es lo mismo que “más ventas”: dile que use precio menos costo.<br>· Para las facturas, dile qué columnas usar: estado y fecha de vencimiento.<br>· Pide que al final te diga en una frase qué harías tú.</p></div>
+      <div class="ex"><p class="lbl">Aprende de la diferencia</p><p>Compara con tu compañero: misma base, prompts distintos. ¿Quién obtuvo una respuesta más útil y por qué?</p></div>
+    </div>
+  </div>
+</section>
+
+<!-- 14 EJERCICIO 5 -->
+<section class="slide">
+  <p class="eyebrow">Ahora tú · Ejercicio 5 · 15 min</p>
+  <h2>Pide tu tablero en una sola pantalla.</h2>
+  <div class="cols">
+    <div class="do">
+      <p class="lbl">El reto <span>15 min</span></p>
+      <ol>
+        <li>Pide que traiga los datos de tu base y arme un tablero con tus indicadores de los ejercicios 3 y 4.</li>
+        <li>Que tenga al menos un gráfico de ventas por día y uno por canal.</li>
+        <li>Pide un cambio: colores, orden o un indicador nuevo.</li>
+      </ol>
+      <p class="note">El tablero que te arma es una foto del momento. Para verlo actualizado, se lo vuelves a pedir, o lo programas en el bloque 3.</p>
+    </div>
+    <div class="stack">
+      <div class="ex"><p class="lbl">Pistas para tu prompt</p><p>· Dile quién lo va a mirar: el dueño, en el celular, en 30 segundos.<br>· Pide los números grandes arriba y los gráficos abajo.<br>· Pide que marque en rojo lo que requiere acción hoy.</p></div>
+    </div>
+  </div>
+</section>
+
+<!-- 15 TRAMPA -->
+<section class="slide dark">
+  <p class="eyebrow">Lo que casi nadie te explica</p>
+  <h2>Un número sin su consulta no es un número.</h2>
+  <div class="cols even" style="gap:56px">
+    <div class="stack">
+      <p class="lead muted">La IA consulta datos reales, pero puede preguntarle mal a la base: sumar líneas en vez de pedidos, olvidar un filtro, tomar la columna equivocada.</p>
+    </div>
+    <div class="stack">
+      <div class="ex" style="background:#22222B;color:var(--paper)"><p class="lbl">El hábito</p><p>Cuando un número importa, pídele: <b>“muéstrame la consulta que usaste y explícala en palabras”</b>. Si la explicación no tiene sentido, el número tampoco.</p></div>
+      <div class="ex" style="background:#22222B;color:var(--paper)"><p class="lbl">La prueba</p><p>Revisa una cifra a mano en el <kbd>Table Editor</kbd> de vez en cuando. Si cuadra, confías más. Si no, encontraste el error antes de tomar una mala decisión.</p></div>
+    </div>
+  </div>
+</section>
+
+<!-- 16 BLOQUE 3 -->
+<section class="slide coral">
+  <p class="eyebrow">Bloque 3 · 50 min</p>
+  <h1 style="font-size:96px">El agente 24/7</h1>
+  <p class="lead" style="margin-top:28px">Todo lo que hiciste hoy, pero sin que tengas que pedirlo.</p>
+</section>
+
+<!-- 17 CÓMO SE ARMA -->
+<section class="slide dark">
+  <p class="eyebrow">Concepto · Tarea programada</p>
+  <h2>Un agente es tu prompt + un horario + tu base.</h2>
+  <div class="grid3" style="margin-top:6px">
+    <div style="border-color:var(--paper)"><h3>1. Hazlo una vez</h3><p class="muted">Primero en un chat normal, hasta que la respuesta sea exactamente la que quieres.</p></div>
+    <div style="border-color:var(--paper)"><h3>2. Prográmalo</h3><p class="muted">En el mismo chat le dices cuándo repetirlo, o lo creas en <kbd>Programadas</kbd> → <kbd>Nueva tarea</kbd>.</p></div>
+    <div style="border-color:var(--paper)"><h3>3. Contrólalo</h3><p class="muted">En <kbd>Programadas</kbd> ves cada resultado y lo editas, pausas o eliminas.</p></div>
+  </div>
+  <div class="sp"></div>
+  <div class="ex" style="background:#22222B;color:var(--paper)"><p class="lbl">Cuidado</p><p>Si la tarea necesita que apruebes una acción, se queda en pausa esperándote. Por eso tu agente solo debe <b>leer</b> la base, nunca cambiarla.</p></div>
+</section>
+
+<!-- 18 EJERCICIO 6 -->
+<section class="slide">
+  <p class="eyebrow">Ahora tú · Ejercicio 6 · 25 min</p>
+  <h2>Diseña el informe que te llega cada lunes.</h2>
+  <div class="cols">
+    <div class="do">
+      <p class="lbl">El reto <span>25 min</span></p>
+      <ol>
+        <li>Escribe el prompt de un informe semanal con los 3 números que más te importan del bloque 2.</li>
+        <li>Pruébalo en el chat hasta que te guste.</li>
+        <li>Prográmalo para el lunes a las 7 a. m.</li>
+        <li>Activa las notificaciones en <kbd>Configuración</kbd> → <kbd>Notificaciones</kbd>.</li>
+      </ol>
+      <p class="note">Para probarlo hoy sin esperar al lunes, prográmalo también una vez para dentro de 10 minutos.</p>
+    </div>
+    <div class="stack">
+      <div class="ex"><p class="lbl">Pistas para tu prompt</p><p>· Dile que use la app de Supabase y en qué proyecto.<br>· Dile que solo puede consultar, nunca cambiar la base.<br>· Define la semana: ¿de lunes a domingo?<br>· Pide un formato que se lea en el celular: corto, con emojis de semáforo.<br>· Pide que compare con la semana anterior.</p></div>
+    </div>
+  </div>
+</section>
+
+<!-- 19 EJERCICIO 7 -->
+<section class="slide">
+  <p class="eyebrow">Ahora tú · Ejercicio 7 · 25 min</p>
+  <h2>Crea un vigía que solo hable cuando hay problema.</h2>
+  <div class="cols">
+    <div class="do">
+      <p class="lbl">El reto <span>25 min</span></p>
+      <ol>
+        <li>Diseña una tarea diaria que revise tus vistas <b>por_pedir</b> y <b>por_vencer</b> y las facturas por pagar.</li>
+        <li>Que te avise solo si hay algo que hacer hoy.</li>
+        <li>Si no hay nada, que no te moleste.</li>
+      </ol>
+      <p class="note">El reto de verdad: un vigía que avisa todos los días, aunque no pase nada, lo vas a ignorar en una semana.</p>
+    </div>
+    <div class="stack">
+      <div class="ex"><p class="lbl">Pistas para tu prompt</p><p>· Define qué es “problema”: ¿cuántos días antes del vencimiento? ¿cuántas unidades por debajo del mínimo?<br>· Dile qué decir cuando no hay nada: una palabra, o nada.<br>· Pide que cada aviso traiga la acción: “pide 20 unidades”, “paga esta factura”.</p></div>
+    </div>
+  </div>
+</section>
+
+<!-- 20 RETO FINAL -->
+<section class="slide">
+  <p class="eyebrow">Ahora tú · Reto final · 20 min</p>
+  <h2>Llévalo a tu droguería.</h2>
+  <div class="cols">
+    <div class="do">
+      <p class="lbl">Escribe en tu cuaderno <span>10 min</span></p>
+      <ol>
+        <li>¿Qué tabla le falta a esta base para tu negocio? (clientes con código, domicilios, gastos…)</li>
+        <li>¿Qué pregunta le harías todos los días a tu base?</li>
+        <li>¿Qué agente te ahorraría más tiempo y a qué hora debería trabajar?</li>
+      </ol>
+      <p class="note">Luego, 10 minutos para compartir. Cada uno cuenta su agente en 30 segundos.</p>
+    </div>
+    <div class="stack">
+      <div class="ex"><p class="lbl">Para hacerlo con datos reales</p><p>Exporta inventario y ventas desde el programa de tu caja, sin nombres ni cédulas de clientes. Crea un proyecto nuevo en Supabase y repite los ejercicios con tu información.</p></div>
+    </div>
+  </div>
+</section>
+
+<!-- 21 PLAN B -->
+<section class="slide dark">
+  <p class="eyebrow">Plan B · Si ChatGPT no conecta</p>
+  <h2>Lo mismo, con Claude.</h2>
+  <div class="cols even" style="gap:56px">
+    <div class="stack">
+      <p class="lead muted">Supabase también es conector oficial de Claude. Los ejercicios son iguales: solo cambia dónde conectas y dónde programas.</p>
+    </div>
+    <div class="do">
+      <p class="lbl">En Claude</p>
+      <ol>
+        <li>Abre <kbd>Configuración</kbd> → <kbd>Conectores</kbd>, busca <b>Supabase</b> y conéctalo.</li>
+        <li>Autoriza tu organización de Supabase.</li>
+        <li>Haz los ejercicios 1 a 5 en un chat o un proyecto de Claude.</li>
+        <li>Para el bloque 3 usa las tareas programadas de Claude, disponibles en los planes de pago.</li>
+      </ol>
+    </div>
+  </div>
+</section>
+
+<!-- 22 REGLAS -->
+<section class="slide dark">
+  <p class="eyebrow">Para no olvidar</p>
+  <h2>Cinco reglas de tu cerebro de datos.</h2>
+  <div class="cols even" style="gap:48px">
+    <table style="align-self:start">
+      <tr><td>1</td><td style="white-space:normal;font-weight:400"><b>Practica en un proyecto aparte.</b> La base real se conecta cuando ya sabes lo que haces.</td></tr>
+      <tr><td>2</td><td style="white-space:normal;font-weight:400"><b>Lee antes de aprobar.</b> Si no entiendes qué va a cambiar, no lo apruebes.</td></tr>
+      <tr><td>3</td><td style="white-space:normal;font-weight:400"><b>Pide la consulta.</b> Un número importante siempre con su explicación.</td></tr>
+    </table>
+    <table style="align-self:start">
+      <tr><td>4</td><td style="white-space:normal;font-weight:400"><b>Los agentes solo leen.</b> Nada que cambie la base sin ti.</td></tr>
+      <tr><td>5</td><td style="white-space:normal;font-weight:400"><b>El prompt es tuyo.</b> Cuando sale mal, se mejora el prompt, no se cambia de herramienta.</td></tr>
+    </table>
+  </div>
+</section>
+
+<!-- 23 CIERRE -->
+<section class="slide coral">
+  <p class="eyebrow">Para llevar</p>
+  <div class="cols" style="grid-template-columns:1fr 300px;align-items:center">
+    <div>
+      <h1 style="font-size:74px">Tu droguería ya tiene memoria. Ahora tiene quien la lea.</h1>
+      <p class="lead" style="margin-top:28px">Hoy armaste una base, le hiciste las preguntas del dueño y la pusiste a avisarte sola. Y lo hiciste con tus propios prompts.</p>
+    </div>
+    <div><div class="qr" style="width:260px;padding:16px"><svg  version="1.1" viewBox="0 0 27 27" xmlns="http://www.w3.org/2000/svg"><path d="M1,1H2V2H1zM2,1H3V2H2zM3,1H4V2H3zM4,1H5V2H4zM5,1H6V2H5zM6,1H7V2H6zM7,1H8V2H7zM9,1H10V2H9zM10,1H11V2H10zM11,1H12V2H11zM13,1H14V2H13zM14,1H15V2H14zM17,1H18V2H17zM19,1H20V2H19zM20,1H21V2H20zM21,1H22V2H21zM22,1H23V2H22zM23,1H24V2H23zM24,1H25V2H24zM25,1H26V2H25zM1,2H2V3H1zM7,2H8V3H7zM10,2H11V3H10zM11,2H12V3H11zM17,2H18V3H17zM19,2H20V3H19zM25,2H26V3H25zM1,3H2V4H1zM3,3H4V4H3zM4,3H5V4H4zM5,3H6V4H5zM7,3H8V4H7zM9,3H10V4H9zM11,3H12V4H11zM12,3H13V4H12zM14,3H15V4H14zM15,3H16V4H15zM17,3H18V4H17zM19,3H20V4H19zM21,3H22V4H21zM22,3H23V4H22zM23,3H24V4H23zM25,3H26V4H25zM1,4H2V5H1zM3,4H4V5H3zM4,4H5V5H4zM5,4H6V5H5zM7,4H8V5H7zM11,4H12V5H11zM13,4H14V5H13zM14,4H15V5H14zM17,4H18V5H17zM19,4H20V5H19zM21,4H22V5H21zM22,4H23V5H22zM23,4H24V5H23zM25,4H26V5H25zM1,5H2V6H1zM3,5H4V6H3zM4,5H5V6H4zM5,5H6V6H5zM7,5H8V6H7zM10,5H11V6H10zM11,5H12V6H11zM12,5H13V6H12zM13,5H14V6H13zM14,5H15V6H14zM17,5H18V6H17zM19,5H20V6H19zM21,5H22V6H21zM22,5H23V6H22zM23,5H24V6H23zM25,5H26V6H25zM1,6H2V7H1zM7,6H8V7H7zM9,6H10V7H9zM14,6H15V7H14zM17,6H18V7H17zM19,6H20V7H19zM25,6H26V7H25zM1,7H2V8H1zM2,7H3V8H2zM3,7H4V8H3zM4,7H5V8H4zM5,7H6V8H5zM6,7H7V8H6zM7,7H8V8H7zM9,7H10V8H9zM11,7H12V8H11zM13,7H14V8H13zM15,7H16V8H15zM17,7H18V8H17zM19,7H20V8H19zM20,7H21V8H20zM21,7H22V8H21zM22,7H23V8H22zM23,7H24V8H23zM24,7H25V8H24zM25,7H26V8H25zM10,8H11V9H10zM11,8H12V9H11zM12,8H13V9H12zM13,8H14V9H13zM16,8H17V9H16zM17,8H18V9H17zM1,9H2V10H1zM3,9H4V10H3zM7,9H8V10H7zM8,9H9V10H8zM12,9H13V10H12zM13,9H14V10H13zM15,9H16V10H15zM16,9H17V10H16zM20,9H21V10H20zM23,9H24V10H23zM25,9H26V10H25zM4,10H5V11H4zM9,10H10V11H9zM12,10H13V11H12zM13,10H14V11H13zM15,10H16V11H15zM16,10H17V11H16zM19,10H20V11H19zM20,10H21V11H20zM22,10H23V11H22zM24,10H25V11H24zM25,10H26V11H25zM1,11H2V12H1zM2,11H3V12H2zM3,11H4V12H3zM4,11H5V12H4zM5,11H6V12H5zM6,11H7V12H6zM7,11H8V12H7zM8,11H9V12H8zM10,11H11V12H10zM11,11H12V12H11zM12,11H13V12H12zM15,11H16V12H15zM16,11H17V12H16zM18,11H19V12H18zM19,11H20V12H19zM22,11H23V12H22zM23,11H24V12H23zM25,11H26V12H25zM1,12H2V13H1zM5,12H6V13H5zM6,12H7V13H6zM8,12H9V13H8zM13,12H14V13H13zM17,12H18V13H17zM18,12H19V13H18zM20,12H21V13H20zM22,12H23V13H22zM1,13H2V14H1zM2,13H3V14H2zM4,13H5V14H4zM5,13H6V14H5zM7,13H8V14H7zM9,13H10V14H9zM11,13H12V14H11zM12,13H13V14H12zM13,13H14V14H13zM15,13H16V14H15zM16,13H17V14H16zM18,13H19V14H18zM19,13H20V14H19zM25,13H26V14H25zM2,14H3V15H2zM3,14H4V15H3zM6,14H7V15H6zM8,14H9V15H8zM10,14H11V15H10zM11,14H12V15H11zM15,14H16V15H15zM16,14H17V15H16zM19,14H20V15H19zM20,14H21V15H20zM24,14H25V15H24zM25,14H26V15H25zM1,15H2V16H1zM2,15H3V16H2zM6,15H7V16H6zM7,15H8V16H7zM8,15H9V16H8zM10,15H11V16H10zM11,15H12V16H11zM12,15H13V16H12zM14,15H15V16H14zM16,15H17V16H16zM22,15H23V16H22zM23,15H24V16H23zM25,15H26V16H25zM3,16H4V17H3zM4,16H5V17H4zM10,16H11V17H10zM11,16H12V17H11zM12,16H13V17H12zM13,16H14V17H13zM16,16H17V17H16zM17,16H18V17H17zM19,16H20V17H19zM20,16H21V17H20zM21,16H22V17H21zM22,16H23V17H22zM1,17H2V18H1zM2,17H3V18H2zM4,17H5V18H4zM6,17H7V18H6zM7,17H8V18H7zM8,17H9V18H8zM11,17H12V18H11zM12,17H13V18H12zM15,17H16V18H15zM17,17H18V18H17zM18,17H19V18H18zM19,17H20V18H19zM20,17H21V18H20zM21,17H22V18H21zM24,17H25V18H24zM9,18H10V19H9zM10,18H11V19H10zM11,18H12V19H11zM12,18H13V19H12zM14,18H15V19H14zM15,18H16V19H15zM17,18H18V19H17zM21,18H22V19H21zM25,18H26V19H25zM1,19H2V20H1zM2,19H3V20H2zM3,19H4V20H3zM4,19H5V20H4zM5,19H6V20H5zM6,19H7V20H6zM7,19H8V20H7zM9,19H10V20H9zM10,19H11V20H10zM11,19H12V20H11zM12,19H13V20H12zM13,19H14V20H13zM14,19H15V20H14zM15,19H16V20H15zM17,19H18V20H17zM19,19H20V20H19zM21,19H22V20H21zM25,19H26V20H25zM1,20H2V21H1zM7,20H8V21H7zM10,20H11V21H10zM13,20H14V21H13zM15,20H16V21H15zM17,20H18V21H17zM21,20H22V21H21zM25,20H26V21H25zM1,21H2V22H1zM3,21H4V22H3zM4,21H5V22H4zM5,21H6V22H5zM7,21H8V22H7zM10,21H11V22H10zM12,21H13V22H12zM15,21H16V22H15zM16,21H17V22H16zM17,21H18V22H17zM18,21H19V22H18zM19,21H20V22H19zM20,21H21V22H20zM21,21H22V22H21zM24,21H25V22H24zM1,22H2V23H1zM3,22H4V23H3zM4,22H5V23H4zM5,22H6V23H5zM7,22H8V23H7zM10,22H11V23H10zM11,22H12V23H11zM12,22H13V23H12zM15,22H16V23H15zM16,22H17V23H16zM18,22H19V23H18zM21,22H22V23H21zM23,22H24V23H23zM24,22H25V23H24zM1,23H2V24H1zM3,23H4V24H3zM4,23H5V24H4zM5,23H6V24H5zM7,23H8V24H7zM9,23H10V24H9zM10,23H11V24H10zM11,23H12V24H11zM12,23H13V24H12zM13,23H14V24H13zM14,23H15V24H14zM15,23H16V24H15zM17,23H18V24H17zM18,23H19V24H18zM20,23H21V24H20zM21,23H22V24H21zM22,23H23V24H22zM24,23H25V24H24zM25,23H26V24H25zM1,24H2V25H1zM7,24H8V25H7zM10,24H11V25H10zM17,24H18V25H17zM18,24H19V25H18zM19,24H20V25H19zM20,24H21V25H20zM21,24H22V25H21zM1,25H2V26H1zM2,25H3V26H2zM3,25H4V26H3zM4,25H5V26H4zM5,25H6V26H5zM6,25H7V26H6zM7,25H8V26H7zM9,25H10V26H9zM10,25H11V26H10zM11,25H12V26H11zM15,25H16V26H15zM17,25H18V26H17zM19,25H20V26H19zM22,25H23V26H22zM25,25H26V26H25z" id="qr-path" fill="#000000" fill-opacity="1" fill-rule="nonzero" stroke="none"/></svg>
+</div><p style="font-size:21px;margin-top:12px;color:#fff"><b>Escríbeme por WhatsApp</b><br>302 249 0847</p></div>
+  </div>
+</section>
+
+</div>
+
+<div id="nav"><button id="prev" aria-label="Anterior">‹</button><button id="next" aria-label="Siguiente">›</button></div>
+
+<script>
+(function(){
+  const stage = document.getElementById('stage');
+  const slides = [...document.querySelectorAll('.slide')];
+  const total = slides.length;
+  let i = 0;
+
+  slides.forEach((s, k) => {
+    const f = document.createElement('div');
+    f.className = 'foot';
+    f.innerHTML = '<span>Repaso · ChatGPT + Supabase</span><span>' + (k + 1) + ' / ' + total + '</span>';
+    s.appendChild(f);
+  });
+
+  function fit(){
+    const sc = Math.min(innerWidth / 1600, innerHeight / 900);
+    stage.style.transform = 'scale(' + sc + ')';
+    stage.style.left = (innerWidth - 1600 * sc) / 2 + 'px';
+    stage.style.top = (innerHeight - 900 * sc) / 2 + 'px';
+  }
+  function go(n){
+    i = Math.max(0, Math.min(total - 1, n));
+    slides.forEach((s, k) => s.classList.toggle('on', k === i));
+    try { history.replaceState(null, '', '#' + (i + 1)); } catch (e) {}
+  }
+  addEventListener('resize', fit);
+  addEventListener('keydown', e => {
+    if (['ArrowRight', 'PageDown', ' '].includes(e.key)) { e.preventDefault(); go(i + 1); }
+    if (['ArrowLeft', 'PageUp'].includes(e.key)) { e.preventDefault(); go(i - 1); }
+    if (e.key === 'Home') go(0);
+    if (e.key === 'End') go(total - 1);
+  });
+  document.getElementById('prev').onclick = () => go(i - 1);
+  document.getElementById('next').onclick = () => go(i + 1);
+
+  let x0 = null;
+  addEventListener('touchstart', e => { x0 = e.touches[0].clientX; }, {passive: true});
+  addEventListener('touchend', e => {
+    if (x0 === null) return;
+    const dx = e.changedTouches[0].clientX - x0;
+    if (Math.abs(dx) > 50) go(i + (dx < 0 ? 1 : -1));
+    x0 = null;
+  });
+
+  document.querySelectorAll('.copy').forEach(b => {
+    b.addEventListener('click', async () => {
+      const txt = document.getElementById(b.dataset.copy).textContent;
+      try { await navigator.clipboard.writeText(txt); }
+      catch (e) {
+        const t = document.createElement('textarea');
+        t.value = txt; document.body.appendChild(t); t.select();
+        document.execCommand('copy'); t.remove();
+      }
+      const old = b.textContent;
+      b.textContent = 'Copiado'; b.classList.add('ok');
+      setTimeout(() => { b.textContent = old; b.classList.remove('ok'); }, 1600);
+    });
+  });
+
+
+  fit();
+  let start = 1;
+  try { start = parseInt(location.hash.slice(1), 10) || 1; } catch (e) {}
+  go(start - 1);
+})();
+</script>
+</body>
+</html>
